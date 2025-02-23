@@ -6,7 +6,7 @@ DisplayParams g_display_param;
 int init_disp(const char* video_path)
 {
     cv::namedWindow(SIMULATOR_DISPLAY_WINDOW_NAME, cv::WINDOW_NORMAL);
-    cv::resizeWindow(SIMULATOR_DISPLAY_WINDOW_NAME, SIMULATOR_RESOL_QHD_WIDTH, SIMULATOR_RESOL_QHD_HEIGHT);
+    cv::resizeWindow(SIMULATOR_DISPLAY_WINDOW_NAME, AICAM_INPUT_WIDTH, AICAM_INPUT_HEIGHT);
     
     cv::VideoCapture video(video_path);
 
@@ -116,7 +116,7 @@ int diplay_process()
     if (!tmp_frame.empty())
         update_disp(tmp_frame);
     g_display_param.video >> tmp_frame;
-    cv::resize(tmp_frame, g_display_param.frame, cv::Size(SIMULATOR_RESOL_QHD_WIDTH, SIMULATOR_RESOL_QHD_HEIGHT));
+    cv::resize(tmp_frame, g_display_param.frame, cv::Size(AICAM_INPUT_WIDTH, AICAM_INPUT_HEIGHT));
     cv::cvtColor(g_display_param.frame, g_display_param.frame, cv::COLOR_BGR2GRAY);
     // channels : g_display_param.frame.channels();
     

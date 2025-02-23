@@ -1,0 +1,8 @@
+#ifndef __FS_VERSION_INFO_H__
+#define __FS_VERSION_INFO_H__
+
+#define FS_LIB_NAME "FINETREE_AMBA_CV2_AI_CAM"
+// #define FS_LIB_VERSION "0.0.04_T" // FOR RELEASE
+#define FS_LIB_VERSION "0.0.01_D" // FOR DEBUG
+
+#endif

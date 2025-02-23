@@ -1,4 +1,4 @@
-# Description: Makefile for FS_DLPR with MacOS
+# Description: Makefile for FS_AICAM with MacOS
 # Compiler and flags
 CC = /usr/bin/g++
 # CC = clang++
@@ -17,11 +17,16 @@ OPENCV_CFLAGS = $(shell pkg-config opencv4 --cflags)
 OPENCV_LIBS = $(shell pkg-config opencv4 --libs)
 
 # Directories
-SRC_DIR = .
-BUILD_DIR = solution/build
-BIN_DIR = solution/bin
+SRC_DIR 	= .
+BUILD_DIR 	= solution/build
+BIN_DIR 	= solution/bin
+ONNX_DIR	= $(SRC_DIR)/solution/FS_ONNX_Runtime
+
 INCLUDE_DIRS = \
+	-I$(SRC_DIR)/solution/FS_AICAM \
+	-I$(SRC_DIR)/solution/FS_AICAM/core \
     -I$(SRC_DIR)/solution/simulator \
+	-I$(ONNX_DIR)/include \
 	-I/opt/homebrew/opt/onnxruntime/include/onnxruntime \
 
 
@@ -36,10 +41,16 @@ LIBS = \
 TARGET = $(BIN_DIR)/fs_aicam
 
 # Source files
-# EXCLUDE_DIR = $(SRC_DIR)/Solution/FS_DLPR/core/engine/novatek
+# EXCLUDE_DIR = $(SRC_DIR)/Solution/FS_AICAM/core/engine/novatek
 SRCS = \
 $(SRC_DIR)/solution/main.cpp \
+$(SRC_DIR)/solution/FS_AICAM/core/fs_aicam.c \
 $(wildcard $(SRC_DIR)/solution/simulator/ui/*.cpp) \
+$(wildcard $(SRC_DIR)/solution/FS_AICAM/core/engine/*/*.c) \
+$(wildcard $(SRC_DIR)/solution/FS_AICAM/core/engine/*/*/*.c) \
+$(wildcard $(SRC_DIR)/solution/FS_AICAM/core/internal/*/*.c) \
+$(wildcard $(ONNX_DIR)/src/*/*.cpp) \
+$(wildcard $(ONNX_DIR)/src/*.cpp) \
 
 OBJS = $(patsubst %.c, %.o, $(patsubst %.cpp, %.o, $(SRCS)))
 

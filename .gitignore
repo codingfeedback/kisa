@@ -726,7 +726,6 @@ x64/
 fs_model/
 make_copy.sh
 .vs/
-FINETREE_DLPR/
 WIN_APP/
 FS_TRT/
 

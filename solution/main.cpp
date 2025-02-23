@@ -1,4 +1,5 @@
 #include "simulator/ui/simulator_display.h"
+#include "fs_aicam.h"
 
 #if defined(_WIN32) || defined(_WIN64)
 	#include <Windows.h>
@@ -27,12 +28,21 @@ int main(void){
     if (init_disp(VIDEO_PATH) != 1)
         return -1;
     
+    FsAICamIO aicam_io = {0,};
+
     
+    // frame.format = FS_VIDEO_FORMAT_
+    
+    sprintf(aicam_io.ai_model_dir, "../FS_DLPR/fs_model/trt");
+    sprintf(aicam_io.certification_string, "538D2EFC3B775A7C89B1BFC39F4E8AC7");
+    sprintf(aicam_io.model_string, "FTA-AICAM");
+    
+    __FsAICamInit(&aicam_io);
     cv::Mat frame;
 
-    // HD_VIDEO_FRAME send_frame;
-    // send_frame.dim.w = SIMULATOR_RESOL_QHD_WIDTH;
-    // send_frame.dim.h = SIMULATOR_RESOL_QHD_HEIGHT;
+    FsVideoFrame send_frame;
+    send_frame.w = AICAM_INPUT_WIDTH;
+    send_frame.h = AICAM_INPUT_HEIGHT;
     int frame_cnt = 0;
     int last_inference_frame = 0;
     
@@ -44,7 +54,8 @@ int main(void){
 
         if (( frame_cnt % 3 == 0)  && (frame_cnt != last_inference_frame )) {
             frame = get_current_frame();
-            // printf("frame size: %d, %d\n", frame.cols, frame.rows);
+            send_frame.data = frame.data;
+            __FsAICamProcess(&send_frame, &aicam_io);
             last_inference_frame = frame_cnt;
         }
         
