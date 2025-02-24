@@ -117,7 +117,8 @@ int diplay_process()
         update_disp(tmp_frame);
     g_display_param.video >> tmp_frame;
     cv::resize(tmp_frame, g_display_param.frame, cv::Size(AICAM_INPUT_WIDTH, AICAM_INPUT_HEIGHT));
-    cv::cvtColor(g_display_param.frame, g_display_param.frame, cv::COLOR_BGR2GRAY);
+    //cv::cvtColor(g_display_param.frame, g_display_param.frame, cv::COLOR_BGR2GRAY);
+    cv::cvtColor(g_display_param.frame, g_display_param.frame, cv::COLOR_BGR2RGB);
     // channels : g_display_param.frame.channels();
     
     g_display_param.current_frame_cnt = g_display_param.video.get(cv::CAP_PROP_POS_FRAMES);

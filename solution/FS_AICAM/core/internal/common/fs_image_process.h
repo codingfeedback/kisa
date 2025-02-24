@@ -22,4 +22,8 @@ void fs_subsample_rescale_gray(
     uint8_t* src, int src_width, int src_height,
     uint8_t* dst, int dst_width, int dst_height,
     FsRescaleMsg* msg);
+void fs_bilinear_rescale_rgb(
+    uint8_t* src, int src_width, int src_height,
+    uint8_t* dst, int dst_width, int dst_height,
+    FsRescaleMsg* msg);
 #endif // !__FS_IMAGE_PROCESS_H__

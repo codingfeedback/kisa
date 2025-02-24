@@ -407,3 +407,80 @@ void fs_subsample_rescale_gray(
         }
     }
 }
+
+
+void fs_bilinear_rescale_rgb(
+    uint8_t* src, int src_width, int src_height,
+    uint8_t* dst, int dst_width, int dst_height,
+    FsRescaleMsg* msg)
+{
+    int dx, dy, c;
+    int x0, y0, x1, y1;
+    float src_fx, src_fy;
+    float wx, wy;
+    float top, bottom, value;
+    int src_x, src_y, region_src_w, region_src_h;
+    int region_dst_w, region_dst_h;
+    float x_scale, y_scale;
+
+    if (!src)
+        printf("src null \n");
+    if (!dst)
+        printf("dst null \n");
+    if (!msg)
+        printf("msg null \n");
+    if (!src || !dst || !msg) {
+        printf("Invalid input or output buffers.\n");
+        return;
+    }
+
+    /* msg로부터 소스 및 목적 영역 정보를 가져옴 */
+    src_x = msg->src_x;
+    src_y = msg->src_y;
+    region_src_w = msg->src_w;
+    region_src_h = msg->src_h;
+    region_dst_w = msg->dst_w;
+    region_dst_h = msg->dst_h;
+
+    /* 스케일 팩터 계산 (소스 영역의 크기를 목적 영역의 크기로 나눔) */
+    x_scale = (float)region_src_w / (float)region_dst_w;
+    y_scale = (float)region_src_h / (float)region_dst_h;
+
+    for (dy = 0; dy < region_dst_h; dy++) {
+        for (dx = 0; dx < region_dst_w; dx++) {
+            /* 목적 이미지의 좌표에 해당하는 소스 좌표 */
+            src_fx = src_x + dx * x_scale;
+            src_fy = src_y + dy * y_scale;
+
+            /* 소스 좌표의 정수 부분(좌상단) */
+            x0 = (int)src_fx;
+            y0 = (int)src_fy;
+
+            /* 경계 체크 후 우측, 하단 좌표 */
+            x1 = (x0 + 1 < src_width) ? x0 + 1 : x0;
+            y1 = (y0 + 1 < src_height) ? y0 + 1 : y0;
+
+            /* 보간을 위한 가중치 */
+            wx = src_fx - x0;
+            wy = src_fy - y0;
+
+            for (c = 0; c < 3; c++) {
+                uint8_t tl, tr, bl, br;
+                tl = src[(y0 * src_width + x0) * 3 + c];
+                tr = src[(y0 * src_width + x1) * 3 + c];
+                bl = src[(y1 * src_width + x0) * 3 + c];
+                br = src[(y1 * src_width + x1) * 3 + c];
+
+                /* 수평 보간 */
+                top = tl + wx * (tr - tl);
+                bottom = bl + wx * (br - bl);
+
+                /* 수직 보간 */
+                value = top + wy * (bottom - top);
+
+                /* dst는 전체 행의 폭(dst_width)을 사용하여 채움 */
+                dst[(dy * dst_width + dx) * 3 + c] = (uint8_t)value;
+            }
+        }
+    }
+}

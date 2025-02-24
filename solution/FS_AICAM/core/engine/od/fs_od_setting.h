@@ -21,7 +21,7 @@
 #define FS_NN_IOU               0.5f
 
 // #define OD_MODEL_CONF_THRESHOLD 0.40f
-#define OD_MODEL_CONF_THRESHOLD {0.45f, 0.72f, 0.60f, 0.35f}
+#define OD_MODEL_CONF_THRESHOLD {0.2f, 0.2f, 0.2f, 0.2f, 0.2f, 0.2f, 0.2f, 0.2f}
 #define OD_MAXIMUM_W_SCALE      0.6f
 #define OD_MODEL_DISABLED       -1
 #define LPR_MODEL_DISABLED      -1
@@ -30,7 +30,8 @@
 #define OD_MODEL_INPUT_H        640
 #define OD_MODEL_INPUT_W        640
 
- #define OD_MODEL_CLASSES       4
+ //#define OD_MODEL_CLASSES       4
+#define OD_MODEL_CLASSES       8
 // #define OD_MODEL_CLASSES 80
 #define MODEL_MODE_OD           1
 #endif // !__FS_OD_SETTING_H_

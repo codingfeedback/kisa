@@ -66,7 +66,8 @@ int __FsOdPreprocess(FsOdParams *od_params, uint8_t *gray_in_buf, uint32_t gray_
     cv::imshow("gray_in_buf", frame);
     cv::waitKey(0);*/
 
-    fs_bilinear_rescale_gray(gray_in_buf, gray_in_width, gray_in_height, model_input_buf, model_input_width, model_input_height, &msg);
+    //fs_bilinear_rescale_gray(gray_in_buf, gray_in_width, gray_in_height, model_input_buf, model_input_width, model_input_height, &msg);
+    fs_bilinear_rescale_rgb(gray_in_buf, gray_in_width, gray_in_height, model_input_buf, model_input_width, model_input_height, &msg);
     // cv::Mat frame(model_input_height, model_input_width, CV_8UC1, model_input_buf);
     // cv::imshow("od input image", frame);
 #endif

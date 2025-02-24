@@ -140,6 +140,8 @@ void decode_yolov6_exported(
     FsBBoxes* result,
     int num_classes
 ) {
+    
+    printf("##pred_idx %d, score %.2f \n", 53632, preds[53632]);
     // 1. 먼저 threshold를 넘어서는 detection의 개수 계산
     int count = 0;
     // W: class + box, H : anchor
@@ -147,13 +149,16 @@ void decode_yolov6_exported(
         
         float max_conf = -INFINITY;
         int max_class_id = -1;
-        int pred_width = num_classes + 4;
-        int pred_idx = anchor_idx * pred_width;
-        //printf("pred_width : %d, pred_idx : %d\n", pred_width, pred_idx);
+        int pred_width = MAX_YOLOV6V3_ANCHORS;
+        //int pred_idx = anchor_idx * pred_width;
+        
+        int pred_idx = 0;
         for (int c = 0; c < num_classes; c++) {
             //printf("c : %d pred_idx %d \n", c, pred_idx);
-            float score = preds[pred_idx + c];
+            pred_idx = pred_width * (4 + c) + anchor_idx;
+            float score = preds[pred_idx];
             if (score > max_conf) {
+                
                 max_conf = score;
                 max_class_id = c;
             }
@@ -161,31 +166,25 @@ void decode_yolov6_exported(
 
         if (max_conf < conf_thresh[max_class_id])
             continue;
-        
+        //printf("max conf : %.2f \n ", max_conf);
         if (count > MAX_OUT_BBOX_CNT-2) {
             break;
         }
+        //pred_idx = pred_width * (4 + max_class_id) + anchor_idx;
+        //printf("pred_idx %d, score %.2f \n", pred_idx, preds[pred_idx]);
+        float x_center = preds[anchor_idx];
+        float y_center = preds[MAX_YOLOV6V3_ANCHORS * 1 + anchor_idx];
+        float w = preds[MAX_YOLOV6V3_ANCHORS * 2 + anchor_idx];
+        float h = preds[MAX_YOLOV6V3_ANCHORS * 3 + anchor_idx];
+        float x0 = x_center - w * 0.5f;
+        float y0 = y_center - h * 0.5f;
+        float box_objectness = preds[MAX_YOLOV6V3_ANCHORS * 4 + anchor_idx];
 
-        
-        float box_x1 = preds[pred_idx + num_classes+0];
-        float box_y1 = preds[pred_idx + num_classes+1];
-        float box_x2 = preds[pred_idx + num_classes+2];
-        float box_y2 = preds[pred_idx + num_classes+3];
 
-        float ax = anchor_data->anchor_points[anchor_idx].x;
-        float ay = anchor_data->anchor_points[anchor_idx].y;
-        float stride = anchor_data->stride_tensor[anchor_idx];
-
-        // 실제 좌표 변환
-        float x1 = (ax - box_x1) * stride;
-        float y1 = (ay - box_y1) * stride;
-        float x2 = (ax + box_x2) * stride;
-        float y2 = (ay + box_y2) * stride;
-
-        result->bbox[count].x = x1;
-        result->bbox[count].y = y1;
-        result->bbox[count].w = x2-x1;
-        result->bbox[count].h = y2-y1;
+        result->bbox[count].x = x0;
+        result->bbox[count].y = y0;
+        result->bbox[count].w = w;
+        result->bbox[count].h = h;
         result->bbox[count].conf = max_conf;
         result->bbox[count].cls = max_class_id;
 
