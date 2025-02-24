@@ -5,28 +5,35 @@
 #include "fs_aicam.h"
 #include "engine/od/fs_od.h"
 
+
+
+
 #if FS_PROGRAM_ENV == ENV_MACOS
 #include <opencv2/core.hpp>
 #include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
+#elif FS_PROGRAM_ENV == ENV_WINDOWS
+#include <string.h>
+
 #endif
 
 /*
  Init functions
 */
+
+
 AICamSharedParams g_shared_params = {
-    .initialized = FS_FALSE,
-    .security_check = FS_FALSE,
-    .gps_initialized = FS_FALSE,
+    FS_FALSE,
+    FS_FALSE,
+    FS_FALSE,
 
-    .front_frame_count = -1,
-    .front_init_speed = 10,
+    -1,
+    10,
 
-    .date_limit_set = DATE_LIMIT_STATE,
-    .time_lock_set = TIME_LOCK_STATE,
+    DATE_LIMIT_STATE,
+    TIME_LOCK_STATE,
 
-    .od_params = {0},
-    // .lpr_params = {0},
+    {0},
 };
 
 char *__FsAICamVersion(void)
@@ -50,7 +57,7 @@ int __FsInitEngine(FsAICamIO* aicam_io)
     int ret = FS_TRUE;
     FsOdParams* od_params = &g_shared_params.od_params;
     
-    strcpy(od_params->ai_model_dir, dlpr_io->ai_model_dir); 
+    strcpy(od_params->ai_model_dir, aicam_io->ai_model_dir);
     
     g_shared_params.front_frame_count = 0;
 
@@ -62,11 +69,12 @@ int __FsInitEngine(FsAICamIO* aicam_io)
     if (ret)
     {   
         
-        ret &= __FsOdInit(od_params, lpr_params, aicam_io->ai_model_dir);
+        ret &= __FsOdInit(od_params, aicam_io->ai_model_dir);
 
         if (ret == FS_FALSE)
             PRINT_AICAM("OD initialization failed\n");
     }
+#endif
     
     
     return ret;
@@ -99,8 +107,7 @@ int __FsAICamInit(FsAICamIO *aicam_io)
     if (ret)
         g_shared_params.security_check = FS_TRUE;
 
-    // if (__FsInitEngine(aicam_io) != FS_TRUE)
-    if (0)
+    if (__FsInitEngine(aicam_io) != FS_TRUE)
     {
         print_assert_msg("Failed to initialize AICam Engines");
         return FS_FALSE;
@@ -116,6 +123,7 @@ int __FsAICamInit(FsAICamIO *aicam_io)
             PRINT_AICAM("*MSG from FSS* fs_aicam can be used until %d.%d.%d\n", DATE_LIMIT_YEAR, DATE_LIMIT_MONTH, DATE_LIMIT_DAY);
         else
             PRINT_AICAM("*MSG from FSS* fs_aicam Date limit is Disable\n");
+
         if (g_shared_params.time_lock_set)
             PRINT_AICAM("*MSG from FSS* fs_aicam Time Lock set for %d hours\n", HOW_MANY_HOURS_SET);
         else

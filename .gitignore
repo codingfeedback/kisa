@@ -726,7 +726,7 @@ x64/
 fs_model/
 make_copy.sh
 .vs/
-WIN_APP/
+FS_AICAM_SLN/
 FS_TRT/
 
 # only for MacOS

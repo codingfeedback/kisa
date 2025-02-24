@@ -18,12 +18,15 @@
 #define VIDEO_PATH_JYB "/Users/jeong-yeobin/Desktop/finetree/0213/180000.mp4"
 
 #define VIDEO_PATH_GBK R"(D:\gbk\datasets\finetree\dlpr\250218\153000.mp4)"
+#define VIDEO_PATH_JYB R"(D:\TestVideos\finetree2024\20240516\InnovationLab_B3\clip_0.mp4)"
 
 #define VIDEO_PATH VIDEO_PATH_JYB
 
+
+
 int main(void){
 
-    cv::utils::logging::setLogLevel(cv::utils::logging::LOG_LEVEL_SILENT);  // opencv log 
+    cv::utils::logging::setLogLevel(cv::utils::logging::LOG_LEVEL_SILENT);  // opencv log
     
     if (init_disp(VIDEO_PATH) != 1)
         return -1;

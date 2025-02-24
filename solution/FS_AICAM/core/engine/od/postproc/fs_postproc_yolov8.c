@@ -49,12 +49,12 @@ void __FsPostprocessYoloV8(float *prob, const int input_width, const int input_h
                            const int boxes, const int num_classes, const float *conf_thresholds,
                            const float nms_iou_threshold, const int is_nms_agnostic, Box *bboxes, uint32_t *num_bboxes)
 {
-    YoloDetectionItem dets[MAX_BOX_COUNT] = {{
+    YoloDetectionItem dets[MAX_BOX_COUNT] = { {
         .box = {},
         .confs = {},
         .max_conf = 0.0f,
         .max_cls = 0,
-    }};
+    } };
     int nms_picked[MAX_BOX_COUNT] = {1};
     int num_dets = 0;
 
