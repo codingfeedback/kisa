@@ -1,13 +1,15 @@
 # tracker.py ── 영역 체류 시간 · IN/OUT 이벤트 관리
-import time
 from collections import defaultdict
-import cv2
+import time, cv2, numpy as np
 from utils.utils import Area_A1, Area_A2, is_inside
 
 MISSING_THRESH, ENTER_THRESH = 30, 6   # 프레임 단위
+INTRUSION_GRACE = 2.0      # 이벤트 시작 후 2초 내 정상 검출
+LOITER_THRESHOLD = 10.0    # 10초 이상 체류 → 배회
+LOITER_GRACE    = 10.0     # 이벤트 시작 후 10초 내 정상 검출
 
 class ZoneTracker:
-    def __init__(self, alert_cb=None):
+    def __init__(self, alert_cb, area_poly):
         self.id_map = {}           # raw → disp
         self.next_disp = 1
         self.hist = defaultdict(list)  # disp → [(x,y,t)]
@@ -15,73 +17,65 @@ class ZoneTracker:
         self.area1 = {"in":0,"out":0,"now":set()}
         self.area2 = {"in":0,"out":0,"now":set()}
         self.alert_cb = alert_cb   # 콜백(영역명, disp_id)
+        self.alert = alert_cb       # MainWindow._alert
+        self.area  = area_poly      # np.ndarray([[x,y]...])
+        self.state = defaultdict(lambda: {
+            "inside": False,
+            "enter_t": None,
+            "intrusion_sent": False,
+            "loiter_sent": False,
+        })
 
-    # ── 호출: update(ultralytics Results 객체) ──
-    def update(self, res):
-        boxes=res.boxes
-        now=time.time()
-        seen=set()
+    # --------------------------------------------------------
+    def update(self, yolo_res):
+        now = time.time()
 
-        for b in boxes:
-            if b.id is None or int(b.cls)!=0:   # 사람만
+        # 1) 현재 프레임 사람(box)마다 처리
+        for b in yolo_res.boxes:
+            if int(b.cls) != 0 or b.id is None:
                 continue
-            raw=int(b.id)
-            if raw not in self.id_map:
-                self.id_map[raw]=self.next_disp
-                self.times[self.next_disp]={
-                    "a1_acc":0.,"a1_ent":None,"a1_cnt":0,
-                    "a2_acc":0.,"a2_ent":None,"a2_cnt":0,
-                    "miss":0}
-                self.next_disp+=1
-            disp=self.id_map[raw]
-            rec=self.times[disp]
-            x1,y1,x2,y2=map(int,b.xyxy.cpu().numpy()[0])
-            cx,cy=x1,y2
+            pid = int(b.id)
+            # x1,y1,x2,y2 = map(int, b.xyxy[0])
+            x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
+            cx, cy = (x1+x2)//2, y2           # 발 위치
+            inside = cv2.pointPolygonTest(self.area,(cx,cy),False) >= 0
+            if pid not in self.id_map:
+                self.id_map[pid] = self.next_disp
+                self.next_disp += 1
 
-            # ── 영역1
-            if is_inside(Area_A1,cx,cy):
-                rec["a1_cnt"]+=1
-                if rec["a1_cnt"]>=ENTER_THRESH and rec["a1_ent"] is None:
-                    rec["a1_ent"]=now
-                    self.area1["in"]+=1
-                    if self.alert_cb: self.alert_cb("Area1",disp)
-                    rec["a1_cnt"]=0
-            else:
-                rec["a1_cnt"]=0
-                if rec["a1_ent"] is not None:
-                    rec["a1_acc"]+=now-rec["a1_ent"]
-                    rec["a1_ent"]=None
-                    self.area1["out"]+=1
-            # ── 영역2
-            if is_inside(Area_A2,cx,cy):
-                rec["a2_cnt"]+=1
-                if rec["a2_cnt"]>=ENTER_THRESH and rec["a2_ent"] is None:
-                    rec["a2_ent"]=now
-                    self.area2["in"]+=1
-                    if self.alert_cb: self.alert_cb("Area2",disp)
-                    rec["a2_cnt"]=0
-            else:
-                rec["a2_cnt"]=0
-                if rec["a2_ent"] is not None:
-                    rec["a2_acc"]+=now-rec["a2_ent"]
-                    rec["a2_ent"]=None
-                    self.area2["out"]+=1
+            S = self.state[pid]
 
-            seen.add(raw); rec["miss"]=0
+            # ---------- 진입 / 이탈 판정 ----------
+            if inside and not S["inside"]:
+                # 최초 진입
+                S["inside"]   = True
+                S["enter_t"]  = now
+                S["intrusion_sent"] = False
+                S["loiter_sent"]    = False
 
-        # ── 미검출 grace 처리
-        for raw,disp in self.id_map.items():
-            if raw in seen: continue
-            rec=self.times[disp]; rec["miss"]+=1
-            if rec["miss"]<MISSING_THRESH: continue
-            if rec["a1_ent"] is not None:
-                rec["a1_acc"]+=now-rec["a1_ent"]; rec["a1_ent"]=None; self.area1["out"]+=1
-            if rec["a2_ent"] is not None:
-                rec["a2_acc"]+=now-rec["a2_ent"]; rec["a2_ent"]=None; self.area2["out"]+=1
-            rec["miss"]=0  # 1회만 집계
+                # 침입 경보 즉시(이벤트 시작 시)
+                self.alert("INTRUSION", self.id_map[pid])        # === 침입 알림 ===
+                S["intrusion_sent"] = True
 
-        # ── 현재 영역 안 인원 집계
-        self.area1["now"].clear(); self.area2["now"].clear()
-        for disp,rec in self.times.items():
-            if rec["a1_ent"] : self.area1["now"].add(disp)
-            if rec["a2_ent"] : self.area2["now"].add(disp)
+            elif not inside and S["inside"]:
+                # 영역에서 나감 → 상태 리셋
+                S["inside"] = False
+                S["enter_t"] = None
+
+            # ---------- 배회(10초 이상) ----------
+            if S["inside"] and not S["loiter_sent"]:
+                dwell = now - S["enter_t"]
+                if dwell >= LOITER_THRESHOLD:
+                    self.alert("LOITERING", self.id_map[pid])   # === 배회 알림 ===
+                    S["loiter_sent"] = True
+
+        # 2) 오래 안 보이는 PID 정리(선택)
+        self._garbage_collect(now)
+
+    # --------------------------------------------------------
+    def _garbage_collect(self, now, ttl=5):
+        """최근 ttl초 동안 업데이트 안 된 PID 제거(옵션)"""
+        remove = [pid for pid,s in self.state.items()
+                  if s["enter_t"] and now - s["enter_t"] > 60]
+        for pid in remove:
+            self.state.pop(pid, None)

@@ -24,6 +24,9 @@ TRACK_COLORS = [(255,0,0),(0,255,0),(0,0,255),(255,255,0),
 Area_A1 = np.array([[0,2160],[0,1650],[1500,1425],[3475,2160]],np.int32)
 Area_A2 = np.array([[3675,2160],[1716,1374],[2900,1218],[3833,1456]],np.int32)
 
+###sample test
+# Area_A2 = np.array([[3000,600],[1000,2000],[3800,2000],[3800,600]],np.int32)
+
 def raise_poly(poly, dy):
     top = poly.copy(); top[:,1] -= dy; return top
 
