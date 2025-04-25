@@ -748,9 +748,12 @@ trt_lpr/
 
 # add gbk
 *.zip
-.gitattributes
+*.gitattributes
 
 # add lhs
 new_onnx/
 hooks/
 lfs/
+
+# weights/
+*.pt
