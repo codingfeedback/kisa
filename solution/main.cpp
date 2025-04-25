@@ -15,10 +15,10 @@
 #include <opencv2/core.hpp>
 #include <opencv2/highgui.hpp>
 
-#define VIDEO_PATH_JYB "/Users/jeong-yeobin/Desktop/finetree/0213/180000.mp4"
+#define VIDEO_PATH_JYB "/Volumes/sub_drive/Datasets/dlpr/videos/250213/181000.mp4"
 
-#define VIDEO_PATH_GBK R"(D:\gbk\datasets\finetree\dlpr\250218\153000.mp4)"
-#define VIDEO_PATH_JYB R"(D:\TestVideos\finetree2024\20240516\InnovationLab_B3\clip_0.mp4)"
+// #define VIDEO_PATH_GBK R"(D:\gbk\datasets\finetree\dlpr\250218\153000.mp4)"
+// #define VIDEO_PATH_JYB R"(D:\TestVideos\finetree2024\20240516\InnovationLab_B3\clip_0.mp4)"
 
 #define VIDEO_PATH VIDEO_PATH_JYB
 
@@ -58,7 +58,7 @@ int main(void){
         if (( frame_cnt % 3 == 0)  && (frame_cnt != last_inference_frame )) {
             frame = get_current_frame();
             send_frame.data = frame.data;
-            __FsAICamProcess(&send_frame, &aicam_io);
+            // __FsAICamProcess(&send_frame, &aicam_io);
             last_inference_frame = frame_cnt;
         }
         

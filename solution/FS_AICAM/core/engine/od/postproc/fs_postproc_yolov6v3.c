@@ -141,7 +141,6 @@ void decode_yolov6_exported(
     int num_classes
 ) {
     
-    printf("##pred_idx %d, score %.2f \n", 53632, preds[53632]);
     // 1. 먼저 threshold를 넘어서는 detection의 개수 계산
     int count = 0;
     // W: class + box, H : anchor
@@ -166,7 +165,7 @@ void decode_yolov6_exported(
 
         if (max_conf < conf_thresh[max_class_id])
             continue;
-        //printf("max conf : %.2f \n ", max_conf);
+    
         if (count > MAX_OUT_BBOX_CNT-2) {
             break;
         }

@@ -8,7 +8,7 @@ int init_disp(const char* video_path)
     cv::namedWindow(SIMULATOR_DISPLAY_WINDOW_NAME, cv::WINDOW_NORMAL);
     cv::resizeWindow(SIMULATOR_DISPLAY_WINDOW_NAME, AICAM_INPUT_WIDTH, AICAM_INPUT_HEIGHT);
     
-    cv::VideoCapture video(video_path);
+    cv::VideoCapture video(video_path, cv::CAP_FFMPEG);
 
     if (!video.isOpened()) {
         printf("Error: Cannot open video file %s\n", video_path);
