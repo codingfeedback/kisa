@@ -1,0 +1,23 @@
+output/
+*.log
+
+# 파이썬 캐시
+__pycache__/
+*.pyc
+
+# 환경파일
+.env
+*.json
+
+# 모델파일
+*.pt
+*.onnx
+
+# 영상파일
+*.mp4
+*.avi
+*.mov
+
+# IDE 설정
+.vscode/
+.idea/

@@ -1,0 +1,40 @@
+from lxml import etree
+from evaluation.utils.time_utils import time_to_seconds
+
+def load_loitering_roi(gt_path):
+    """
+    GT 파일에서 <Loitering> polygon 불러오기
+    return: list of (x, y)
+    """
+    tree = etree.parse(gt_path)
+    points = tree.findall(".//Loitering/Point")
+    polygon = []
+
+    for pt in points:
+        x_str, y_str = pt.text.strip().split(",")
+        polygon.append((int(x_str), int(y_str)))
+
+    return polygon
+
+def parse_gt_file(path):
+    tree = etree.parse(path)
+    root = tree.getroot()
+    filename = root.findtext(".//Filename")
+
+    results = []
+    for alarm in root.findall(".//Alarm"):
+        start = time_to_seconds(alarm.findtext("StartTime"))
+        duration = time_to_seconds(alarm.findtext("AlarmDuration"))
+        cls = alarm.findtext("AlarmDescription").lower()
+
+        results.append({
+            "filename": filename,
+            "class": cls,
+            "start_time_sec": start,
+            "duration_sec": duration,
+            "end_time_sec": start + duration
+        })
+        
+        
+
+    return results

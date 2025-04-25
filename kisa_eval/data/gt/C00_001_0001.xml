@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='utf-8'?>
+<KisaLibraryIndex>
+	<Library>
+		<Scenario>Loitering</Scenario>
+		<Dataset>KISA2016</Dataset>
+		<Libversion>1.0</Libversion>
+		<Clip>
+			<Header>
+				<Filename>C00_001_0001.mp4</Filename>
+				<Stage>1</Stage>
+				<Duration>00:07:04</Duration>
+				<AlarmEvents>1</AlarmEvents>
+				<Location>LocalFacilities</Location>
+				<Weather>
+					<TimeOfDay>Day</TimeOfDay>
+					<Clouds>None</Clouds>
+					<Windy>None</Windy>
+					<Rain>No</Rain>
+					<Snow>No</Snow>
+					<Fog>No</Fog>
+				</Weather>
+				<Distraction>No</Distraction>
+				<DetectionAreas>2</DetectionAreas>
+				<DetectArea>
+					<Point>0,0</Point>
+					<Point>1280,0</Point>
+					<Point>1280,720</Point>
+					<Point>0,720</Point>
+				</DetectArea>
+				<Loitering>
+					<Point>625,564</Point>
+					<Point>625,0</Point>
+					<Point>1280,0</Point>
+					<Point>1280,631</Point>
+				</Loitering>
+			</Header>
+			<Alarms>
+				<Alarm>
+					<StartTime>00:03:00</StartTime>
+					<AlarmDescription>Loitering</AlarmDescription>
+					<AlarmDuration>00:01:04</AlarmDuration>
+				</Alarm>
+			</Alarms>
+		</Clip>
+	</Library>
+</KisaLibraryIndex>
