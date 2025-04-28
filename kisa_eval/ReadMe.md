@@ -1,4 +1,6 @@
-## File structure
+## 📂 Folder Structure
+
+```
 kisa_eval/
 ├── data/
 │   ├── gt/          # Ground Truth (GT) XML files
@@ -10,7 +12,7 @@ kisa_eval/
 │   ├── sa_writer.py     # Save SA XML files
 │   ├── yolo_detector.py # Person detection using YOLO
 │   └── main.py          # Main script to generate SA files
-
+```
 
 
 ## 1. Generate SA (System Alarm) Files
