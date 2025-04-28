@@ -1,43 +1,23 @@
-# WIS 2025 Demo Project
+## File structure
+kisa_eval/
+├── data/
+│   ├── gt/          # Ground Truth (GT) XML files
+│   └── output/      # SA (System Alarm) files generated
+├── evaluation/
+│   ├── utils/       # Helper functions (ROI check, time utils, etc.)
+│   ├── parser/      # GT / Map file parsers
+│   ├── f1_calculator/  # F1 score evaluation modules
+│   ├── sa_writer.py     # Save SA XML files
+│   ├── yolo_detector.py # Person detection using YOLO
+│   └── main.py          # Main script to generate SA files
 
-This project was created for the **2025 World IT Show (WIS)**.
 
-- **Created on:** April 20, 2025  
-- **Deadline:** April 23, 2025
 
-## 📦 Environment Requirements
+## 1. Generate SA (System Alarm) Files
+Run the main script to detect events and create SA files:
+PYTHONPATH=. python evaluation/main.py
 
-To run this project properly, please use the following environment setup:
+## 2. Evaluate F1 Score
+After generating SA files, evaluate the F1-score:
+PYTHONPATH=. python evaluation/f1_calculator/evaluate.py
 
-- **Python version:** 3.10 or lower  
-  (Due to compatibility with `PySide2`)
-- **Required packages:**
-  - PySide2
-  - ultralytics
-
-You can create a virtual environment and install the dependencies with:
-
-```bash
-# Create a virtual environment with Python 3.10
-pyenv install 3.10.13
-pyenv virtualenv 3.10.13 wis_aicam310
-pyenv activate wis_aicam310
-
-# Install dependencies
-pip install PySide2==5.15.2.1 ultralytics
-
-# Using conda
-conda create -n wis_aicam310 python=3.10
-conda activate wis_aicam310
-conda install -c conda-forge pyside2
-```
-
-## Inference/Demo 
-
-```bash
-# rtsp camera 
-python scripts/inference_with_botsort.py --camera
-
-# rtsp camera & apple silicon
-python scripts/inference_with_botsort.py --camera --device mps
-```
