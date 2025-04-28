@@ -1,7 +1,7 @@
 from ultralytics import YOLO
 
 # 모델 초기화 (사람 탐지용)
-model = YOLO("yolov8n.pt")  # 필요시 경로 수정
+model = YOLO("yolo11m_coco_bdd_llv_robo_epoch24.pt")  # 필요시 경로 수정
 
 def detect_persons(frame):
     """

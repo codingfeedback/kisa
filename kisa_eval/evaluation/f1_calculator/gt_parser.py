@@ -3,8 +3,7 @@ from evaluation.utils.time_utils import time_to_seconds
 
 def load_loitering_roi(gt_path):
     """
-    GT 파일에서 <Loitering> polygon 불러오기
-    return: list of (x, y)
+    GT 파일에서 <Loitering> polygon 불러오기 (배회용)
     """
     tree = etree.parse(gt_path)
     points = tree.findall(".//Loitering/Point")
@@ -15,6 +14,25 @@ def load_loitering_roi(gt_path):
         polygon.append((int(x_str), int(y_str)))
 
     return polygon
+
+def load_intrusion_roi(gt_path):
+    """
+    GT 파일에서 <Intrusion> polygon 불러오기 (침입용)
+    """
+    tree = etree.parse(gt_path)
+    points = tree.findall(".//Intrusion/Point")
+    polygon = []
+
+    for pt in points:
+        x_str, y_str = pt.text.strip().split(",")
+        polygon.append((int(x_str), int(y_str)))
+
+    return polygon
+
+def load_scenario(gt_path):
+    tree = etree.parse(gt_path)
+    scenario = tree.findtext(".//Scenario")
+    return scenario
 
 def parse_gt_file(path):
     tree = etree.parse(path)
