@@ -757,3 +757,14 @@ lfs/
 
 # weights/
 *.pt
+
+# xml_files
+*.xml
+
+# img_files
+*.png
+*.jpg
+
+# video_files
+*.avi
+*.mp4
