@@ -18,6 +18,10 @@ __pycache__/
 *.avi
 *.mov
 
+# 이미지파일
+*.jpg
+*.png
+
 # IDE 설정
 .vscode/
 .idea/
