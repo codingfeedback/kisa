@@ -2,6 +2,7 @@
 
 from collections import defaultdict
 import time, cv2, numpy as np
+from utils.utils import is_inside
 
 MISSING_THRESH, ENTER_THRESH = 30, 6 # 프레임 단위
 
@@ -41,10 +42,11 @@ class ZoneTracker:
             x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
             cx, cy = (x1 + x2) // 2, y2 # 발 위치
 
-            # 바운딩 박스의 네 모서리
-            box_corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
-            inside_points = [cv2.pointPolygonTest(self.area, (float(x), float(y)), False) >= 0 for x, y in box_corners]
-            inside = all(inside_points) # 모두 영역 내부에 있으면 True
+            # # 바운딩 박스의 네 모서리
+            # box_corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
+            # inside_points = [cv2.pointPolygonTest(self.area, (float(x), float(y)), False) >= 0 for x, y in box_corners]
+            # inside = all(inside_points) # 모두 영역 내부에 있으면 True
+            inside = is_inside(self.area, float(cx), float(cy))
 
             if pid not in self.id_map:
                 matched_pid = self._find_matching_pid(cx, cy)

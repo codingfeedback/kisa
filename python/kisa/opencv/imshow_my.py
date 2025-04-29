@@ -8,7 +8,6 @@ import time
 
 def imshow_with_detection(src, device="cuda"):
     events = []  # 이벤트 저장 리스트
-    start_time = time.time()  # 프로그램 시작 시간 기록
 
     # 동영상 캡처 객체로 FPS 얻기
     cap = cv2.VideoCapture(src)
@@ -33,6 +32,9 @@ def imshow_with_detection(src, device="cuda"):
     if areas is None or area_types is None:
         return
     
+    # Detector 및 Tracker 초기화
+    detector = YOLODetector(src, device)
+
     # Intrusion과 Loitering 영역 분리
     intrusion_area = None
     loitering_area = None
@@ -44,9 +46,6 @@ def imshow_with_detection(src, device="cuda"):
         elif area_type == "Loitering":
             loitering_area = area
             tracker = ZoneTracker(alert_cb, loitering_area, area_type)
-
-    # Detector 및 Tracker 초기화
-    detector = YOLODetector(src, device)
 
     frame_idx = 0
     
