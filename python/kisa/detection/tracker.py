@@ -72,7 +72,7 @@ class ZoneTracker:
                     self.intrusion_active = False
                     self.intrusion_disp_id = None
 
-            # ---------- 기존 배회(LOITERING) 로직은 그대로 ----------
+            # ---------- 배회(LOITERING) 로직 ----------
             # 진입 / 이탈 판정
             if inside and not S["inside"]:
                 S["inside"] = True
