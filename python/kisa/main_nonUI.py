@@ -32,16 +32,29 @@ def main():
         for event in events:
             pid = event["pid"]
             if event["event_type"] in ["INTRUSION", "LOITERING"]:
-                event_map[pid] = event["time"]
-            elif event["event_type"] == "LOITERING_EXIT" and pid in event_map:
-                start_time = event_map[pid]
+                # 기존: event_map[pid] = event["time"]
+                # 수정: intrusion_active 등 영역 단위로 관리 필요
+                event_map["active"] = event["time"]
+                event_map["type"] = event["event_type"]
+            elif event["event_type"] == "LOITERING_EXIT" and "active" in event_map:
+                start_time = event_map["active"]
                 duration = event["time"] - start_time
                 sa_events.append({
                     "class": "Loitering",
                     "start_time_sec": start_time,
                     "duration_sec": duration
                 })
-                del event_map[pid]
+                event_map.clear()
+            elif event["event_type"] == "INTRUSION_EXIT" and "active" in event_map:
+                start_time = event_map["active"]
+                duration = event["time"] - start_time
+                sa_events.append({
+                    "class": "Intrusion",
+                    "start_time_sec": start_time,
+                    "duration_sec": duration
+                })
+                event_map.clear()
+        print(sa_events)
         
         # SA 파일 저장
         video_name = os.path.basename(src)  # 동영상 파일 이름만 추출

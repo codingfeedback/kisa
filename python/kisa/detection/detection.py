@@ -12,7 +12,7 @@ class YOLODetector:
         self.stream = YOLO(MODEL_PATH).track(
             source=src, classes=[0,1], imgsz=640,
             conf=0.25, device=device, persist=True, stream=True,
-            verbose=False
+            verbose=False, tracker="botsort.yaml" 
         )
         self.iterator = iter(self.stream)
 
