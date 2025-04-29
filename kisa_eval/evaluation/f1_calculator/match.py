@@ -5,8 +5,11 @@ def is_match(gt_event, sa_event):
     gt_time = gt_event["start_time_sec"]
     sa_time = sa_event["start_time_sec"]
 
-    delta = abs(gt_time - sa_time)
-    return delta <= 10  # ±10초 허용
+    # ✅ 수정: GT 시작 시간 -2초 ~ +10초 사이에 SA가 들어와야 정상
+    lower_bound = gt_time - 2
+    upper_bound = gt_time + 10
+
+    return lower_bound <= sa_time <= upper_bound
 
 
 def match_events(gt_events, sa_events):

@@ -8,7 +8,14 @@ def detect_persons(frame):
     frame: BGR 이미지 (OpenCV frame)
     return: list of (id, bbox) → bbox = [x1, y1, x2, y2]
     """
-    results = model.predict(frame, conf=0.4, iou=0.5, classes=[0], verbose=False)
+    results = model.predict(
+        frame,
+        conf=0.4,
+        iou=0.5,
+        classes=[0],
+        verbose=False,
+        device="cuda"
+    )
     detections = []
 
     if results and len(results[0].boxes) > 0:
