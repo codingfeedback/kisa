@@ -1,7 +1,7 @@
 # tracker.py ── 영역 체류 시간 · IN/OUT 이벤트 관리
 from collections import defaultdict
 import time, cv2, numpy as np
-from utils.utils import Area_A1, Area_A2, is_inside
+from utils.utils import Area, is_inside
 
 MISSING_THRESH, ENTER_THRESH = 30, 6   # 프레임 단위
 INTRUSION_GRACE = 2.0      # 이벤트 시작 후 2초 내 정상 검출
