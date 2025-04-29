@@ -2,6 +2,8 @@
 import cv2
 import numpy as np
 import time
+import os
+import xml.etree.ElementTree as ET
 
 # ─── CONFIG ────────────────────────────────
 AREA1_FLOOR_CLR = (102, 0, 255)
@@ -21,8 +23,8 @@ TRACK_COLORS = [(255,0,0),(0,255,0),(0,0,255),(255,255,0),
                 (0,255,128),(128,255,0)]
 
 # ─── 영역 폴리곤 ─────────────────────────────
-Area_A1 = np.array([[0,2160],[0,1650],[1500,1425],[3475,2160]],np.int32)
-Area_A2 = np.array([[3675,2160],[1716,1374],[2900,1218],[3833,1456]],np.int32)
+Area_A1 = np.array([[0,100],[0,200],[100,100],[100,200]],np.int32)
+Area_A2 = np.array([[250,500],[250,700],[500,700],[500,900]],np.int32)
 
 ###sample test
 # Area_A2 = np.array([[3000,600],[1000,2000],[3800,2000],[3800,600]],np.int32)
@@ -62,3 +64,29 @@ def format_ms(sec):
 
 def is_inside(poly, x, y):
     return cv2.pointPolygonTest(poly,(x,y),False)>=0
+
+def parse_map_file(map_file):
+    """
+    map파일에서 영역정보 불러와서 numpy배열로 변환
+    """
+    if not os.path.exists(map_file):
+        print("ERROR")
+        return None
+    
+    tree = ET.parse(map_file)
+    root = tree.getroot()
+    
+    areas = []
+    area_types = []
+
+    # DetectArea와 Loitering만 처리
+    for area in root.findall('.//DetectArea') + root.findall('.//Loitering') + root.findall('.//Intrusion'):
+        points = []
+        for point in area.findall('Point'):
+            x, y = map(int, point.text.split(','))
+            points.append([x, y])
+        areas.append(np.array(points))
+        area_types.append(area.tag)  # 영역 타입은 태그 이름으로 설정
+    
+    return areas, area_types
+    
