@@ -54,7 +54,7 @@ def main():
                     "duration_sec": duration
                 })
                 event_map.clear()
-                
+
         # ★ 추가: 종료되지 않은 이벤트(이탈 누락) 처리
         if "active" in event_map:
             start_time = event_map["active"]
@@ -64,6 +64,7 @@ def main():
                 "duration_sec": 0  # 종료시간 누락 → 0초로 기록
             })
             event_map.clear()
+            
         print(sa_events)
         
         # SA 파일 저장
