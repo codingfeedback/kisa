@@ -20,6 +20,7 @@ class ZoneTracker:
         self.alert = alert_cb # MainWindow._alert
         self.area = area_poly # np.ndarray([[x,y]...])
         self.area_type = area_type
+        self.last_boxes = []
         self.loitering_active = False
         self.state = defaultdict(lambda: {
             "inside": False,

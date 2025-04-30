@@ -77,3 +77,12 @@ class MultiZoneManager:
             cv2.putText(frame, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
 
         return frame
+    
+        
+    def set_areas(self, areas, area_types, alert_cb):
+        self.areas = areas
+        self.area_types = area_types
+        self.tracks = [
+            ZoneTracker(alert_cb, area, typ)
+            for area, typ in zip(areas, area_types)
+        ]

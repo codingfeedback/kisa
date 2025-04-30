@@ -63,11 +63,15 @@ def parse_map_file(map_file):
     map파일에서 영역정보 불러와서 numpy배열로 변환
     """
     if not os.path.exists(map_file):
-        print("ERROR")
+        print(f"[ERROR] 파일이 존재하지 않음: {map_file}")
         return None
     
-    tree = ET.parse(map_file)
-    root = tree.getroot()
+    try:
+        tree = ET.parse(map_file)
+        root = tree.getroot()
+    except Exception as e:
+        print(f"[ERROR] XML 파싱 실패: {e}")
+        return None, None
     
     areas = []
     area_types = []
@@ -76,10 +80,15 @@ def parse_map_file(map_file):
     for area in root.findall('.//DetectArea') + root.findall('.//Loitering') + root.findall('.//Intrusion'):
         points = []
         for point in area.findall('Point'):
-            x, y = map(int, point.text.split(','))
-            points.append([x, y])
-        areas.append(np.array(points))
-        area_types.append(area.tag)  # 영역 타입은 태그 이름으로 설정
+            if point.text and ',' in point.text:
+                try:
+                    x, y = map(int, point.text.strip().split(','))
+                    points.append([x, y])
+                except Exception as e:
+                    print(f"[WARNING] 좌표 파싱 실패: '{point.text}' → {e}")
+        if points:
+            areas.append(np.array(points))
+            area_types.append(area.tag)
     
     return areas, area_types
 

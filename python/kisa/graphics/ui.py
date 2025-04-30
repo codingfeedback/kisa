@@ -2,7 +2,7 @@
 import cv2, sys, time, os, numpy as np
 from PySide6.QtCore import QTimer, Qt, QPoint
 from PySide6.QtGui  import QImage, QPixmap, QGuiApplication, QKeyEvent, QPainter, QColor, QFont, QTextCursor, QPen, QBrush
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QLineEdit, QDialog, QDialogButtonBox,
                                QHBoxLayout, QLabel, QTextEdit, QPushButton, QFileDialog, QMessageBox)
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
@@ -10,7 +10,11 @@ from utils.sa_writer import save_sa_xml
 from detection.tracker import ZoneTracker
 from detection.detection import YOLODetector
 from detection.multizone import MultiZoneManager
-from controller.editor import Editor    # ① 추가
+from controller.editor import Editor    
+
+VIDEO_DIR = "video"
+MAP_DIR   = "map"
+
 
 class MainWindow(QMainWindow):
     def __init__(self, src, device="cuda"):
@@ -23,6 +27,7 @@ class MainWindow(QMainWindow):
         self.events = []  # 이벤트 저장
         self._active   = {}
         self.video_src = src
+        self.edit_idx = 0
         
         # ----------------------------------
         self.frame_w = None
@@ -45,44 +50,112 @@ class MainWindow(QMainWindow):
         if src:
             self._load_video(src)
         
+        self.settings_paths = {
+                VIDEO_DIR: os.path.expanduser("~/.aicam_last_video_dir.txt"),
+                MAP_DIR:   os.path.expanduser("~/.aicam_last_map_dir.txt")
+            }
+        
     
-    # ───────────── Map + Video 로드 ─────────────
-    # def _load_video(self, video_path: str):
-    #     areas, types = parse_map_file(video_path)
-    #     self.src_name = os.path.basename(video_path)  
-    #     if not areas:                # .map·.xml 모두 실패
-    #         base = os.path.splitext(video_path)[0]
-    #         QMessageBox.warning(
-    #             self, "경고",
-    #             f"ROI 맵(.map/.xml) 파일을 찾지 못했습니다:\n{base}.map 또는 {base}.xml"
-    #         )
-    #         return
-
-    #     poly, area_type = areas[0], types[0]      # TODO: 다중 ROI 지원 시 수정
-    #     self.trk = ZoneTracker(self._alert, poly, area_type)
-        
-    #     print("✅ AREAS:", areas)
-    #     print("✅ TYPES:", types)
-
-    #     # Detector 재생성
-    #     if self.det and hasattr(self.det, "close"):
-    #         self.det.close()
-    #     self.det = YOLODetector(video_path, self.device)
-
-    #     self._timer.start()
-        
     def _load_video(self, video_path: str):
-        print(f" in Fucking video load {video_path}")
+        print(f"video load {video_path}")
+        
+        # VLC HTTP 스트리밍일 경우 사전 확인
+        if video_path.startswith("http://") and video_path.endswith(".mp4"):
+            test_cap = cv2.VideoCapture(video_path)
+            if not test_cap.isOpened():
+                QMessageBox.critical(self, "스트리밍 실패", f"스트리밍에 실패했습니다:\n{video_path}")
+                return
+            test_cap.release()  # 열기만 확인했으면 바로 해제
+
+        # 실제 영상 분석 시작
         self.zone_manager = MultiZoneManager(video_path, self.device, self._alert)
-        self.src_name = os.path.basename(video_path)
+        self.src_name = os.path.basename(video_path) if not video_path.startswith("http") else video_path
         self._timer.start()
+        
+    def _get_last_dir(self, kind):
+        path = self.settings_paths[kind]
+        if os.path.exists(path):
+            with open(path, "r", encoding="utf-8") as f:
+                last_dir = f.read().strip()
+                if os.path.isdir(last_dir):
+                    return last_dir
+        return ""
+
+    def _save_last_dir(self, file_path, kind):
+        last_dir = os.path.dirname(file_path)
+        path = self.settings_paths[kind]
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(last_dir)
 
     # 📂 버튼
     def _open_video(self):
+        last_dir = self._get_last_dir(VIDEO_DIR)
         file, _ = QFileDialog.getOpenFileName(
-            self, "비디오 선택", "", "Videos (*.mp4 *.avi *.mkv *.mov)")
+            self, "비디오 선택", last_dir, "Videos (*.mp4 *.avi *.mkv *.mov)")
         if file:
+            self._save_last_dir(file, VIDEO_DIR)
             self._load_video(file)
+            
+    def _open_rtsp(self):
+        dlg = QDialog(self)
+        dlg.setWindowTitle("RTSP 주소 입력")
+
+        # 입력창
+        label = QLabel("RTSP 주소를 입력하세요:")
+        line_edit = QLineEdit()
+        line_edit.setMinimumWidth(400)  # 👉 폭 확장
+
+        # 확인 / 취소 버튼 (수평 정렬)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+
+        # 레이아웃 구성
+        layout = QVBoxLayout()
+        layout.addWidget(label)
+        layout.addWidget(line_edit)
+        layout.addWidget(buttons)
+        dlg.setLayout(layout)
+
+        if dlg.exec():
+            url = line_edit.text()
+            if url:
+                self.video_src = url
+                self._load_video(url)
+            
+
+    def _open_map_file(self):
+        if not self.zone_manager:
+            QMessageBox.warning(self, "경고", "먼저 비디오나 RTSP를 열어 주세요.")
+            return
+        
+        last_dir = self._get_last_dir(MAP_DIR)
+        file, _ = QFileDialog.getOpenFileName(self, "영역정보 파일 열기", last_dir, "Map Files (*.map *.xml)")
+        if not file:
+            return
+
+        self._save_last_dir(file, MAP_DIR)
+
+        areas, area_types = parse_map_file(file)
+        if not areas:
+            QMessageBox.warning(self, "오류", f"영역 정보를 읽을 수 없습니다:\n{file}")
+            return
+
+        self.zone_manager.set_areas(areas, area_types, self._alert)
+
+        if self.frame_w and self.frame_h and len(areas) > 0:
+            self.edit_idx = 0
+            self.editor = Editor(
+                frame_size=(self.frame_w, self.frame_h),
+                label_rect=self.video_label.geometry(),
+                points=areas[0].tolist()
+            )
+        
+        self.loaded_map_name = os.path.basename(file)
+        
+        msg = f"{os.path.basename(file)}에서 {len(areas)}개 영역 로드됨\n\n" + \
+            "\n".join(f"{i+1}. {typ}" for i, typ in enumerate(area_types))
+        QMessageBox.information(self, "맵 파일 로드 완료", msg)
         
      # ───────────── UI ─────────────
     def _build_ui(self):
@@ -102,13 +175,22 @@ class MainWindow(QMainWindow):
         
         # ── btn area ──
         btn_open   = QPushButton("📂 비디오 열기")
+        btn_rtsp   = QPushButton("📡 RTSP 열기")
+        btn_map    = QPushButton("📁 영역정보 열기")
         btn_export = QPushButton("⤴ SA 내보내기")
+        
         btn_open.clicked.connect(self._open_video)
+        btn_rtsp.clicked.connect(self._open_rtsp)
+        btn_map.clicked.connect(self._open_map_file)
         btn_export.clicked.connect(self._save_events)
+
+        
         
         # ── Right box (Info up, Log down) ────
         rightbox = QVBoxLayout()
         rightbox.addWidget(btn_open)
+        rightbox.addWidget(btn_rtsp)
+        rightbox.addWidget(btn_map)
         rightbox.addWidget(btn_export)
         rightbox.addWidget(self.info)          
         rightbox.addWidget(self.log, 1)        
@@ -146,6 +228,12 @@ class MainWindow(QMainWindow):
             self.editor.add(fp)
         elif ev.button() == Qt.RightButton:
             self.editor.delete(fp)
+            
+        # 선택된 트래커에만 반영
+        if self.zone_manager and self.edit_idx < len(self.zone_manager.tracks):
+            new_area = self.editor.np_array
+            self.zone_manager.tracks[self.edit_idx].area = new_area
+            self.zone_manager.areas[self.edit_idx] = new_area
         self._sync_area()
 
     def _sync_area(self):
@@ -211,17 +299,10 @@ class MainWindow(QMainWindow):
                     (0, 255, 0), 5, cv2.LINE_AA)
         
         
-        
         # 영역 시각화
-        
         if self.zone_manager.areas:
             frame = self.zone_manager.draw_rois(frame)
         
-
-        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        h, w, ch = rgb_frame.shape
-        qimg = QImage(rgb_frame.data, w, h, ch * w, QImage.Format_RGB888)
-        self.video_label.setPixmap(QPixmap.fromImage(qimg))
 
         if self.frame_w is None:                          # ★ 첫 프레임
             self.frame_h, self.frame_w = frame.shape[:2]
@@ -230,11 +311,6 @@ class MainWindow(QMainWindow):
                 label_rect=self.video_label.geometry(),
                 points=self.zone_manager.areas[0].tolist() if self.zone_manager.areas else []
             )
-
-        # if not self.paused:
-        #     self.trk.update(detections, 
-        #         frame_idx=self.det.frame_idx, 
-        #         fps=self.det.fps)
 
 
 
@@ -247,17 +323,16 @@ class MainWindow(QMainWindow):
             for b in trk.last_boxes:  # tracker 내부에서 저장했다면
                 self._draw_person(frame, b)
 
-        # # 사람·얼굴 draw
-        # for b in res.boxes:
-        #     if b.id is None: continue
-        #     (self._draw_person if int(b.cls) == 0 else self._draw_face)(frame, b)
-
-        # QLabel 업데이트
+        # QLabel update
         rgb  = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         qimg = QImage(rgb.data, rgb.shape[1], rgb.shape[0],
                       3*rgb.shape[1], QImage.Format_RGB888)
         self.video_label.setPixmap(QPixmap.fromImage(qimg).scaled(
             self.video_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        
+        map_info = ""
+        if hasattr(self, "loaded_map_name"):
+            map_info = f"<b>• Map File:</b> {self.loaded_map_name}"
 
         # FPS·통계
         self.frame_count += 1
@@ -265,13 +340,19 @@ class MainWindow(QMainWindow):
         if time.time() - self.last_fps_update > self.fps_refresh:
             fps = self.frame_count / elapsed if elapsed else 0
             self.info.setHtml(
-                f"<span style='font-size:18px'>"
+                f"<span style='font-size:16px'>"
                 f"<b>• Name:</b> {self.src_name}<br>"
                 f"<b>• Size:</b> {self.frame_w}×{self.frame_h}<br>"
                 f"<b>• Frames:</b> {self.frame_count:,}<br>"
-                f"<b>• FPS:</b> {fps:0.1f}</span>")
-            # self.last_fps_update = time.time()
-    
+                f"<b>• FPS:</b> {fps:0.1f}<br>"
+                f"<b>{map_info}</span>"  # map 파일 이름만 출력
+                f"<br>"
+                f"<span style='font-size:12px'>"
+                f"<b>· shortcuts:</b><br>"
+                f"<b> - '1'=DetectArea, '2'=Loitering, '3'=Intrusion</b><br>"
+                f"<b> - 'S': Pause, 'W': Play, 'Q': Quit</b>"
+                ) 
+            
             
     def _save_events(self):
         if not hasattr(self, "video_src"):
@@ -286,7 +367,10 @@ class MainWindow(QMainWindow):
         save_sa_xml(self.video_src, self.events, sa_path)
         print(f"✔ SA 생성 완료: {sa_path}")
         
+        
     def _draw_person(self, f, box):
+        if not hasattr(box, 'id') or box.id is None:
+            return
         pid = int(box.id)
 
         # --- 메인 트래커가 없으면 종료 ---
@@ -349,9 +433,20 @@ class MainWindow(QMainWindow):
         cv2.rectangle(f,(x1,y1),(x2,y2),FACE_CLR,2,LINE_AA)
         
 
-    # ── keyPressEvent redefinition ----------------------------------------
+    # ── keyPressEvent redefinition ────────────────────────────
     def keyPressEvent(self, e: QKeyEvent):
         key = e.key()
+        
+        # Area choice (1, 2, 3)
+        if key in (Qt.Key_1, Qt.Key_2, Qt.Key_3):
+            self.edit_idx = key - Qt.Key_1
+            if self.zone_manager and self.edit_idx < len(self.zone_manager.tracks):
+                area = self.zone_manager.tracks[self.edit_idx].area
+                self.editor = Editor(
+                    frame_size=(self.frame_w, self.frame_h),
+                    label_rect=self.video_label.geometry(),
+                    points=area.tolist()
+                )
 
         # Quit
         if key in (Qt.Key_Escape, Qt.Key_Q):
