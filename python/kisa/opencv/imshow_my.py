@@ -5,6 +5,7 @@ from utils.utils import parse_map_file
 import numpy as np
 import os
 import time
+from shapely.geometry import Polygon
 
 def imshow_with_detection(src, device="cuda"):
     events = []  # 이벤트 저장 리스트
@@ -58,6 +59,10 @@ def imshow_with_detection(src, device="cuda"):
         
          # map 파일에서 읽은 영역 그리기 및 텍스트 추가
         for i, (area, area_type) in enumerate(zip(areas, area_types)):
+            # polygon = Polygon(area)
+            # centroid = polygon.centroid
+            
+            
             color = (0, 255, 0) if area_type == "DetectArea" else (0, 0, 255)  # DetectArea는 초록색, Loitering은 빨간색
             cv2.polylines(frame, [area], isClosed=True, color=color, thickness=2)
             
@@ -65,6 +70,7 @@ def imshow_with_detection(src, device="cuda"):
             text_size = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)[0]
             text_x = int((area[0][0] + area[2][0] - text_size[0]) / 2)  # 영역의 중앙에 텍스트 배치
             text_y = int((area[0][1] + area[2][1] + text_size[1]) / 2)
+            
             cv2.putText(frame, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
         
         frame_idx += 1

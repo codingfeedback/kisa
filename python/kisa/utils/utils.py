@@ -82,4 +82,25 @@ def parse_map_file(map_file):
         area_types.append(area.tag)  # 영역 타입은 태그 이름으로 설정
     
     return areas, area_types
+
+# IOU 방식
+def calculate_intersection_ratio(bbox, polygon):
+    # 바운딩 박스를 폴리곤으로 변환
+    x1, y1, x2, y2 = bbox
+    bbox_polygon = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
+    
+    # 두 폴리곤의 교차 영역(Intersection) 계산
+    intersection_polygon = cv2.intersectConvexConvex(bbox_polygon, polygon)[1]
+    
+    if intersection_polygon is None:
+        return 0.0
+    
+    # 교차 면적 계산
+    intersection_area = cv2.contourArea(intersection_polygon)
+    
+    # 바운딩 박스 면적
+    bbox_area = (x2 - x1) * (y2 - y1)
+    
+    # 겹치는 비율 계산 (바운딩 박스 대비)
+    return intersection_area / bbox_area
     

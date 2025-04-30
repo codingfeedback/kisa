@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 import time, cv2, numpy as np
-from utils.utils import is_inside
+from utils.utils import is_inside, calculate_intersection_ratio
 
 MISSING_THRESH, ENTER_THRESH = 30, 6 # 프레임 단위
 
@@ -39,6 +39,7 @@ class ZoneTracker:
                 continue
             pid = int(b.id)
             x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
+            bbox_polygon = [x1, y1, x2, y2]
 
             head_cx, head_cy = (x1 + x2) // 2, y1 # 발 위치
             foot_cx, foot_cy = (x1 + x2) // 2, y2 # 발 위치
@@ -49,11 +50,13 @@ class ZoneTracker:
             inside_points = [is_inside(self.area, float(x), float(y)) for x, y in box_corners]
             is_area_out = any(inside_points) # 모두 영역 내부에 있으면 True
 
-            # 모든 영역 라인 진입
-            is_area_approach = is_inside(self.area, float(center_cx), float(center_cy))
+            # 모든 영역 라인 진입 (단순이 점이 들어갔냐 아니냐 로 판단)
+            # is_area_approach = is_inside(self.area, float(center_cx), float(center_cy))
             # 모든 영역 라인 이탈 
             # is_area_out = is_inside(self.area, float(foot_cx), float(foot_cy))
 
+            # IOU기반 사람 진입 판단
+            is_area_approach = calculate_intersection_ratio(bbox_polygon, self.area) >= 0.8
             
 
             if pid not in self.id_map:
@@ -70,32 +73,8 @@ class ZoneTracker:
 
             curr_inside = is_inside(self.area, float(center_cx), float(center_cy))
             prev_inside = S.get("last_inside", False)
-            prev_cx = S.get("last_cx", center_cx)
-            prev_cy = S.get("last_cy", center_cy)
-
-            # 진입(라인 crossing): 밖→안
-            if curr_inside and not prev_inside:
-                dx = center_cx - prev_cx
-                dy = center_cy - prev_cy
-
-                # 방향 판정
-                if abs(dx) > abs(dy):
-                    if dx > 0:
-                        direction = "left→right"
-                    else:
-                        direction = "right→left"
-                else:
-                    if dy > 0:
-                        direction = "top→bottom"
-                    else:
-                        direction = "bottom→top"
-
-                print(f"ID {pid} 진입 방향: {direction}")
-
-                S["inside"] = True
-                S["enter_t"] = now
-                S["loiter_sent"] = False
-                S["loitering_approach"] = True
+            
+            
 
             # 마지막에 상태 저장
             S["last_inside"] = curr_inside
