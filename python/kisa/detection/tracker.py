@@ -20,15 +20,14 @@ class ZoneTracker:
         self.alert = alert_cb # MainWindow._alert
         self.area = area_poly # np.ndarray([[x,y]...])
         self.area_type = area_type
+        self.loitering_active = False
         self.state = defaultdict(lambda: {
             "inside": False,
             "enter_t": None,
             "intrusion_sent": False,
             "loiter_sent": False,
+            "loitering_approach" : False,
         })
-        # intrusion_active: 영역 단위 침입 상태
-        self.intrusion_active = False
-        self.intrusion_disp_id = None
 
     # --------------------------------------------------------
     def update(self, yolo_res, frame_idx, fps):
@@ -40,16 +39,25 @@ class ZoneTracker:
                 continue
             pid = int(b.id)
             x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
-            cx, cy = (x1 + x2) // 2, y2 # 발 위치
 
-            # # 바운딩 박스의 네 모서리
-            # box_corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
-            # inside_points = [cv2.pointPolygonTest(self.area, (float(x), float(y)), False) >= 0 for x, y in box_corners]
-            # inside = all(inside_points) # 모두 영역 내부에 있으면 True
-            inside = is_inside(self.area, float(cx), float(cy))
+            head_cx, head_cy = (x1 + x2) // 2, y1 # 발 위치
+            foot_cx, foot_cy = (x1 + x2) // 2, y2 # 발 위치
+            center_cx, center_cy = (x1 + x2) // 2, (y1 + y2) // 2
+            
+            # 바운딩 박스의 네 모서리
+            box_corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
+            inside_points = [is_inside(self.area, float(x), float(y)) for x, y in box_corners]
+            is_area_out = any(inside_points) # 모두 영역 내부에 있으면 True
+
+            # 모든 영역 라인 진입
+            is_area_approach = is_inside(self.area, float(center_cx), float(center_cy))
+            # 모든 영역 라인 이탈 
+            # is_area_out = is_inside(self.area, float(foot_cx), float(foot_cy))
+
+            
 
             if pid not in self.id_map:
-                matched_pid = self._find_matching_pid(cx, cy)
+                matched_pid = self._find_matching_pid(center_cx, center_cy)
                 if matched_pid is not None:
                     self.id_map[pid] = self.id_map[matched_pid]
                     self.state[pid] = self.state[matched_pid]
@@ -60,41 +68,85 @@ class ZoneTracker:
 
             S = self.state[pid]
 
-            # ---------- 침입(INTRUSION): 라인 크로싱 방식 ----------
-            if self.area_type == "Intrusion":
-                # 영역 단위로 intrusion_active 관리
-                if inside and not self.intrusion_active:
-                    # 최초 진입(영역 내 아무도 없을 때)
+            
+
+            # --- 배회(Loitering) 진입 | 이탈 ---
+            # 라인 crossing 순간에만 True
+            # Loitering 영역 처리
+            if self.area_type == "Loitering":
+                curr_inside = is_inside(self.area, float(center_cx), float(center_cy))
+                prev_inside = S.get("last_inside", False)
+
+                # 진입(라인 crossing): 밖→안
+                if curr_inside and not prev_inside:
+                    S["inside"] = True
+                    S["enter_t"] = now
+                    S["loiter_sent"] = False
+                    S["loitering_approach"] = True
+
+                # 이탈(라인 crossing): 안→밖
+                elif not curr_inside and prev_inside and S.get("inside", False):
+                    if S["loiter_sent"]:
+                        self.alert("LOITERING_EXIT", self.id_map[pid], now)
+                    S["inside"] = False
+                    S["enter_t"] = None
+                    S["loitering_approach"] = False
+
+                S["last_inside"] = curr_inside
+
+                # --- 마지막에 들어온 사람만 loitering 알람 ---
+                # 1. 영역 내 진입자 중 가장 최근에 들어온 사람 찾기
+                inside_pids = [pid for pid, state in self.state.items() if state.get("inside", False)]
+                if inside_pids:
+                    # 가장 최근에 들어온 사람
+                    latest_pid = max(inside_pids, key=lambda pid: self.state[pid]["enter_t"])
+                    latest_state = self.state[latest_pid]
+                    dwell = now - latest_state["enter_t"]
+                    # 2. 알람이 아직 안 울렸고, 체류 시간이 기준을 넘으면 알람
+                    if not latest_state.get("loiter_sent", False) and dwell >= LOITER_THRESHOLD:
+                        self.alert("LOITERING", self.id_map[latest_pid], now)
+                        latest_state["loiter_sent"] = True
+                        latest_state["loitering_approach"] = False
+
+                S["last_inside"] = curr_inside
+            
+            #     # 진입
+            #     if is_area_approach and not S.get("inside", False):
+            #         S["inside"] = True
+            #         S["enter_t"] = now
+            #         S["loiter_sent"] = False
+            #         S["loitering_approach"] = True
+            #     elif not is_area_out and S.get("inside", False):
+            #         # 이탈
+            #         if S["loiter_sent"]:
+            #             self.alert("LOITERING_EXIT", self.id_map[pid], now)
+            #         S["inside"] = False
+            #         S["enter_t"] = None
+            #         S["loitering_approach"] = False  # 이탈 시 False로 해제
+            #     if S["inside"] and S["loitering_approach"]:
+            #         dwell = now - S["enter_t"]
+            #         if not S["loiter_sent"] and dwell >= LOITER_THRESHOLD:
+            #             self.alert("LOITERING", self.id_map[pid], now)
+            #             S["loiter_sent"] = True
+            #             S["loitering_approach"] = False  # 알람 후 False로 해제
+
+            # --- 배회(Loitering) 진입 | 이탈 ---
+            elif self.area_type == "Intrusion":
+                # 진입
+                if is_area_approach and not S.get("inside", False):
+                    S["inside"] = True
+                    S["enter_t"] = now
+                    S["intrusion_sent"] = False
                     self.alert("INTRUSION", self.id_map[pid], now)
-                    self.intrusion_active = True
-                    self.intrusion_disp_id = self.id_map[pid]
-                elif not inside and S["inside"] and self.intrusion_active and self.intrusion_disp_id == self.id_map[pid]:
-                    # 이탈(마지막 사람이 나갈 때)
-                    self.alert("INTRUSION_EXIT", self.id_map[pid], now)
-                    self.intrusion_active = False
-                    self.intrusion_disp_id = None
-
-            # ---------- 배회(LOITERING) 로직 ----------
-            # 진입 / 이탈 판정
-            if inside and not S["inside"]:
-                S["inside"] = True
-                S["enter_t"] = now
-                S["intrusion_sent"] = False
-                S["loiter_sent"] = False
-            elif not inside and S["inside"]:
-                if self.area_type == "Intrusion" and S["intrusion_sent"]:
-                    self.alert("INTRUSION_EXIT", self.id_map[pid], now)
-                elif self.area_type == "Loitering" and S["loiter_sent"]:
-                    self.alert("LOITERING_EXIT", self.id_map[pid], now)
-                S["inside"] = False
-                S["enter_t"] = None
-
-            # 배회(10초 이상)
-            if self.area_type == "Loitering" and S["inside"]:
-                dwell = now - S["enter_t"]
-                if not S["loiter_sent"] and dwell >= LOITER_THRESHOLD:
-                    self.alert("LOITERING", self.id_map[pid], now)
-                    S["loiter_sent"] = True
+                    S["intrusion_sent"] = True
+                
+                # 이탈
+                elif not is_area_out and S.get("inside", False):
+                    if S.get('intrusion_sent', False):
+                        self.alert("INTRUSION_EXIT", self.id_map[pid], now)
+                    S["inside"] = False
+                    S["enter_t"] = None
+                    S["intrusion_sent"] = False
 
     # --------------------------------------------------------
     def _find_matching_pid(self, cx, cy, max_distance=50):
