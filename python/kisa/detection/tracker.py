@@ -68,15 +68,44 @@ class ZoneTracker:
 
             S = self.state[pid]
 
-            
+            curr_inside = is_inside(self.area, float(center_cx), float(center_cy))
+            prev_inside = S.get("last_inside", False)
+            prev_cx = S.get("last_cx", center_cx)
+            prev_cy = S.get("last_cy", center_cy)
+
+            # 진입(라인 crossing): 밖→안
+            if curr_inside and not prev_inside:
+                dx = center_cx - prev_cx
+                dy = center_cy - prev_cy
+
+                # 방향 판정
+                if abs(dx) > abs(dy):
+                    if dx > 0:
+                        direction = "left→right"
+                    else:
+                        direction = "right→left"
+                else:
+                    if dy > 0:
+                        direction = "top→bottom"
+                    else:
+                        direction = "bottom→top"
+
+                print(f"ID {pid} 진입 방향: {direction}")
+
+                S["inside"] = True
+                S["enter_t"] = now
+                S["loiter_sent"] = False
+                S["loitering_approach"] = True
+
+            # 마지막에 상태 저장
+            S["last_inside"] = curr_inside
+            S["last_cx"] = center_cx
+            S["last_cy"] = center_cy
 
             # --- 배회(Loitering) 진입 | 이탈 ---
             # 라인 crossing 순간에만 True
             # Loitering 영역 처리
             if self.area_type == "Loitering":
-                curr_inside = is_inside(self.area, float(center_cx), float(center_cy))
-                prev_inside = S.get("last_inside", False)
-
                 # 진입(라인 crossing): 밖→안
                 if curr_inside and not prev_inside:
                     S["inside"] = True
@@ -130,7 +159,7 @@ class ZoneTracker:
             #             S["loiter_sent"] = True
             #             S["loitering_approach"] = False  # 알람 후 False로 해제
 
-            # --- 배회(Loitering) 진입 | 이탈 ---
+            # --- 침입(Intrusion) 진입 | 이탈 ---
             elif self.area_type == "Intrusion":
                 # 진입
                 if is_area_approach and not S.get("inside", False):
