@@ -57,9 +57,10 @@ class ZoneTracker:
             # is_area_out = is_inside(self.area, float(foot_cx), float(foot_cy))
 
             # IOU기반 사람 진입 판단
+            # area&person 교차영역/ person 전체 박스
             is_area_approach = calculate_intersection_ratio(bbox_polygon, self.area) >= 0.8
             
-
+            # id switching 방지
             if pid not in self.id_map:
                 matched_pid = self._find_matching_pid(center_cx, center_cy)
                 if matched_pid is not None:
@@ -71,7 +72,9 @@ class ZoneTracker:
                     self.next_disp += 1
 
             S = self.state[pid]
-
+            
+            
+            # --- 사람 상태 업데이트 ---
             curr_inside = is_inside(self.area, float(center_cx), float(center_cy))
             prev_inside = S.get("last_inside", False)
             
@@ -85,6 +88,7 @@ class ZoneTracker:
             # --- 배회(Loitering) 진입 | 이탈 ---
             # 라인 crossing 순간에만 True
             # Loitering 영역 처리
+            # .map파일에서 loitering 영역을 
             if self.area_type == "Loitering":
                 # 진입(라인 crossing): 밖→안
                 if curr_inside and not prev_inside:
@@ -119,25 +123,6 @@ class ZoneTracker:
 
                 S["last_inside"] = curr_inside
             
-            #     # 진입
-            #     if is_area_approach and not S.get("inside", False):
-            #         S["inside"] = True
-            #         S["enter_t"] = now
-            #         S["loiter_sent"] = False
-            #         S["loitering_approach"] = True
-            #     elif not is_area_out and S.get("inside", False):
-            #         # 이탈
-            #         if S["loiter_sent"]:
-            #             self.alert("LOITERING_EXIT", self.id_map[pid], now)
-            #         S["inside"] = False
-            #         S["enter_t"] = None
-            #         S["loitering_approach"] = False  # 이탈 시 False로 해제
-            #     if S["inside"] and S["loitering_approach"]:
-            #         dwell = now - S["enter_t"]
-            #         if not S["loiter_sent"] and dwell >= LOITER_THRESHOLD:
-            #             self.alert("LOITERING", self.id_map[pid], now)
-            #             S["loiter_sent"] = True
-            #             S["loitering_approach"] = False  # 알람 후 False로 해제
 
             # --- 침입(Intrusion) 진입 | 이탈 ---
             elif self.area_type == "Intrusion":

@@ -35,13 +35,13 @@ class MultiZoneManager:
             print(f"✅ ROI loaded from .xml: {xml_path}")
         else:
             print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
-            return
+            # return
 
         self.detector = YOLODetector(self.src, self.device) 
 
         if not self.areas or not self.area_types:
             print("[ERROR] No ROI loaded.")
-            return
+            # return
         
         for area, area_type in zip(self.areas, self.area_types):
             self.tracks.append(ZoneTracker(self.alert_cb, area, area_type))
@@ -52,12 +52,15 @@ class MultiZoneManager:
         
         try:
             result = next(self.detector)
+            # print(f"[Frame {self.frame_idx}] try detection { result }")
         except StopIteration:
+            print(f"[Frame {self.frame_idx}] No more frames to process.")
             return None, True
 
         for trk in self.tracks:
             trk.update(result.boxes, frame_idx=self.frame_idx, fps=self.fps)
-
+        cv2.imshow("frame", result.orig_img)
+        cv2.waitKey(1)
         self.frame_idx += 1
         return result.orig_img, False
 

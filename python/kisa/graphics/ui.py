@@ -72,6 +72,7 @@ class MainWindow(QMainWindow):
     #     self._timer.start()
         
     def _load_video(self, video_path: str):
+        print(f" in Fucking video load {video_path}")
         self.zone_manager = MultiZoneManager(video_path, self.device, self._alert)
         self.src_name = os.path.basename(video_path)
         self._timer.start()
@@ -134,6 +135,7 @@ class MainWindow(QMainWindow):
         
     # ───────────────────────── 마우스 입력 ─────────────────────────
     def mousePressEvent(self, ev):
+        print(f"Mouse Pressed: {ev.pos()}")
         if not self.editor or not self.video_label.geometry().contains(ev.pos()):
             return
         lp = ev.pos() - self.video_label.pos()
@@ -191,18 +193,29 @@ class MainWindow(QMainWindow):
 
    # ───────────────────────── Frame Loop ─────────────────────────
     def _next_frame(self):
-
+        # print("in _next_frame()")
         
         if not self.zone_manager:
             return
-
+        
+        # .. fame not using
         frame, done = self.zone_manager.update()
+        
         if done:
             self._timer.stop()
             self._save_events()
-            return
-
-        frame = self.zone_manager.draw_rois(frame)
+            # return
+        else :
+            if self.trk and self.trk.area is not None and self.trk.area.shape[0] >= 2:
+                cv2.polylines(frame, [self.trk.area.astype(int)], True,
+                    (0, 255, 0), 5, cv2.LINE_AA)
+        
+        
+        
+        # 영역 시각화
+        
+        if self.zone_manager.areas:
+            frame = self.zone_manager.draw_rois(frame)
         
 
         rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
@@ -223,10 +236,7 @@ class MainWindow(QMainWindow):
         #         frame_idx=self.det.frame_idx, 
         #         fps=self.det.fps)
 
-        # # 영역 시각화
-        # if self.trk and self.trk.area is not None and self.trk.area.shape[0] >= 2:
-        #     cv2.polylines(frame, [self.trk.area.astype(int)], True,
-        #                 (0, 255, 0), 5, cv2.LINE_AA)
+
 
         # 경고 OSD
         if self.warning_text and time.time() - self.warning_start < self.warning_duration:
@@ -272,7 +282,7 @@ class MainWindow(QMainWindow):
             print("⚠ 이벤트 없음 → SA 생성 생략")
             return
 
-        sa_path = os.path.join("output", os.path.basename(self.video_src).replace(".mp4", ".xml"))
+        sa_path = os.path.join("output", os.path.basename(self.video_src).replace(".mp4", "_sa.xml"))
         save_sa_xml(self.video_src, self.events, sa_path)
         print(f"✔ SA 생성 완료: {sa_path}")
         
