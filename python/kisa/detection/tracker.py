@@ -32,9 +32,10 @@ class ZoneTracker:
     # --------------------------------------------------------
     def update(self, yolo_res, frame_idx, fps):
         now = frame_idx / fps # 동영상 기준 시간(초)
+        self.last_boxes = yolo_res
 
         # 1) 현재 프레임 사람(box)마다 처리
-        for b in yolo_res.boxes:
+        for b in yolo_res:
             if int(b.cls) != 0 or b.id is None:
                 continue
             pid = int(b.id)

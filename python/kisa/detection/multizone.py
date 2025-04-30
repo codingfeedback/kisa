@@ -1,0 +1,76 @@
+from detection.detection import YOLODetector
+from detection.tracker import ZoneTracker
+from utils.utils import parse_map_file
+import os
+import cv2
+
+class MultiZoneManager:
+    def __init__(self, src, device="cuda", alert_cb=None):
+        self.device = device
+        self.src = src
+        self.alert_cb = alert_cb
+        self.frame_idx = 0
+        self.tracks = []  # 여러 ZoneTracker 저장
+        self.areas = []
+        self.area_types = []
+        self.fps = 25  # 기본 FPS
+        self._load()
+
+    def _load(self):
+        cap = cv2.VideoCapture(self.src)
+        self.fps = cap.get(cv2.CAP_PROP_FPS) or 25
+        cap.release()
+
+        # 동영상과 같은 경로에서 .map 또는 .xml 파일 찾기
+        base_path = os.path.splitext(self.src)[0]
+        map_path = base_path + ".map"
+        xml_path = base_path + ".xml"
+
+        # .map → .xml 순으로 시도
+        if os.path.exists(map_path):
+            self.areas, self.area_types = parse_map_file(map_path)
+            print(f"✅ ROI loaded from .map: {map_path}")
+        elif os.path.exists(xml_path):
+            self.areas, self.area_types = parse_map_file(xml_path)
+            print(f"✅ ROI loaded from .xml: {xml_path}")
+        else:
+            print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
+            return
+
+        self.detector = YOLODetector(self.src, self.device) 
+
+        if not self.areas or not self.area_types:
+            print("[ERROR] No ROI loaded.")
+            return
+        
+        for area, area_type in zip(self.areas, self.area_types):
+            self.tracks.append(ZoneTracker(self.alert_cb, area, area_type))
+
+    def update(self):
+        if not hasattr(self, "detector"):
+            return None, True  
+        
+        try:
+            result = next(self.detector)
+        except StopIteration:
+            return None, True
+
+        for trk in self.tracks:
+            trk.update(result.boxes, frame_idx=self.frame_idx, fps=self.fps)
+
+        self.frame_idx += 1
+        return result.orig_img, False
+
+    def draw_rois(self, frame):
+        for area, area_type in zip(self.areas, self.area_types):
+            color = (0, 255, 0) if area_type == "DetectArea" else (0, 0, 255)
+            cv2.polylines(frame, [area.astype(int)], isClosed=True, color=color, thickness=2)
+
+            # 텍스트 중앙에 배치
+            text = f"{area_type}"
+            text_size = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)[0]
+            text_x = int((area[0][0] + area[2][0] - text_size[0]) / 2)
+            text_y = int((area[0][1] + area[2][1] + text_size[1]) / 2)
+            cv2.putText(frame, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
+
+        return frame

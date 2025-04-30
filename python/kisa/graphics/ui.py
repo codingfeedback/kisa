@@ -2,41 +2,141 @@
 import cv2, sys, time, os, numpy as np
 from PySide6.QtCore import QTimer, Qt, QPoint
 from PySide6.QtGui  import QImage, QPixmap, QGuiApplication, QKeyEvent, QPainter, QColor, QFont, QTextCursor, QPen, QBrush
-from PySide6.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel, QTextEdit
-from utils.utils import (draw_area_prisms, format_ms, PERSON_CLR, PERSON_IN_A1,
-                   FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, TRACK_COLORS, Area)
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
+                               QHBoxLayout, QLabel, QTextEdit, QPushButton, QFileDialog, QMessageBox)
+from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
+                   FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
+from utils.sa_writer import save_sa_xml
 from detection.tracker import ZoneTracker
 from detection.detection import YOLODetector
+from detection.multizone import MultiZoneManager
 from controller.editor import Editor    # ① 추가
 
 class MainWindow(QMainWindow):
     def __init__(self, src, device="cuda"):
         super().__init__()
-        self.det  = YOLODetector(src, device)
-        self.trk  = ZoneTracker(self._alert, Area)
-        self.editor: Editor | None = None       # ★ 첫 프레임 후 생성
+        self.device = device
+        self.det = None
+        self.trk = None
+        self.editor = None
+        self.zone_manager = None
+        self.events = []  # 이벤트 저장
+        self._active   = {}
+        self.video_src = src
+        
+        # ----------------------------------
+        self.frame_w = None
+        self.frame_h = None
+        self.paused = False
+        self.warning_text = ""
+        self.warning_start = 0
+        self.warning_duration = 5  # 경고 메시지 유지 시간 (초)
+        self.frame_count = 0
+        self.fps_refresh = 1.0
+        self.start_time = time.time()
+        self.last_fps_update = time.time()
+        self.src_name = os.path.basename(src) if src else ""
+        # ----------------------------------
+        
         self._build_ui()
+        self._timer = QTimer(self)
+        self._timer.timeout.connect(self._next_frame)
 
-        self._timer = QTimer(self); self._timer.timeout.connect(self._next)
-        self._timer.start(30)
+        if src:
+            self._load_video(src)
+        
+    
+    # ───────────── Map + Video 로드 ─────────────
+    # def _load_video(self, video_path: str):
+    #     areas, types = parse_map_file(video_path)
+    #     self.src_name = os.path.basename(video_path)  
+    #     if not areas:                # .map·.xml 모두 실패
+    #         base = os.path.splitext(video_path)[0]
+    #         QMessageBox.warning(
+    #             self, "경고",
+    #             f"ROI 맵(.map/.xml) 파일을 찾지 못했습니다:\n{base}.map 또는 {base}.xml"
+    #         )
+    #         return
 
-        # 일반 상태
-        self.warning_text   = ""
-        self.warning_start  = 0
-        self.warning_duration = 5
-        self.start_time     = time.time()
-        self.frame_count    = 0
-        self.last_fps_update = 0
-        self.fps_refresh    = 0.5
-        self.frame_w = self.frame_h = None
-        self.paused   = False
-        self.src_name = os.path.basename(src) if os.path.isfile(src) else src
+    #     poly, area_type = areas[0], types[0]      # TODO: 다중 ROI 지원 시 수정
+    #     self.trk = ZoneTracker(self._alert, poly, area_type)
+        
+    #     print("✅ AREAS:", areas)
+    #     print("✅ TYPES:", types)
+
+    #     # Detector 재생성
+    #     if self.det and hasattr(self.det, "close"):
+    #         self.det.close()
+    #     self.det = YOLODetector(video_path, self.device)
+
+    #     self._timer.start()
+        
+    def _load_video(self, video_path: str):
+        self.zone_manager = MultiZoneManager(video_path, self.device, self._alert)
+        self.src_name = os.path.basename(video_path)
+        self._timer.start()
+
+    # 📂 버튼
+    def _open_video(self):
+        file, _ = QFileDialog.getOpenFileName(
+            self, "비디오 선택", "", "Videos (*.mp4 *.avi *.mkv *.mov)")
+        if file:
+            self._load_video(file)
+        
+     # ───────────── UI ─────────────
+    def _build_ui(self):
+        self.video_label = QLabel(alignment=Qt.AlignCenter)
+        self.video_label.setStyleSheet("background:#2C3E50;")
+        self.video_label.setMinimumSize(640, 360)
+        
+        # ── log area ──
+        self.info = QTextEdit(readOnly=True)                 # ← QTextEdit, not QLabel
+        self.info.setFixedHeight(200)
+        self.info.setStyleSheet("background:#fff;color:#000; padding:8px;font-size:16px;")
+        
+        # ── Log area ──
+        self.log  = QTextEdit(readOnly=True)
+        self.log.setStyleSheet("background:#000;color:#fff;"
+                               "padding:6px;font-size:16px;")
+        
+        # ── btn area ──
+        btn_open   = QPushButton("📂 비디오 열기")
+        btn_export = QPushButton("⤴ SA 내보내기")
+        btn_open.clicked.connect(self._open_video)
+        btn_export.clicked.connect(self._save_events)
+        
+        # ── Right box (Info up, Log down) ────
+        rightbox = QVBoxLayout()
+        rightbox.addWidget(btn_open)
+        rightbox.addWidget(btn_export)
+        rightbox.addWidget(self.info)          
+        rightbox.addWidget(self.log, 1)        
+        
+        right = QWidget(); right.setLayout(rightbox)
+        right.setFixedWidth(380)               
+        
+        # ── Horizontal layout ──
+        hbox = QHBoxLayout()
+        hbox.addWidget(self.video_label, stretch=3)  # Left side
+        hbox.addWidget(right, stretch=1)   # Right side
+
+        # ── Set layout to central widget ──
+        container = QWidget()
+        container.setLayout(hbox)
+        self.setCentralWidget(container)
+
+        # ── Set window size ──
+        scr=QGuiApplication.primaryScreen().availableGeometry()
+        self.resize(scr.width(), int(scr.height()*0.9))
+        self.setWindowTitle("AI-Cam Zone Monitor")
+        self.move(0, 0)
+    
         
     # ───────────────────────── 마우스 입력 ─────────────────────────
     def mousePressEvent(self, ev):
-        if not self.editor or not self.video.geometry().contains(ev.pos()):
+        if not self.editor or not self.video_label.geometry().contains(ev.pos()):
             return
-        lp = ev.pos() - self.video.pos()
+        lp = ev.pos() - self.video_label.pos()
         fp = self.editor.label_to_frame(lp)
         if fp is None:
             return
@@ -48,38 +148,23 @@ class MainWindow(QMainWindow):
 
     def _sync_area(self):
         """Editor → Area(np) → Tracker 동기화, 그리고 화면 갱신"""
-        global Area
-        Area = self.editor.np_array
-        self.trk.area = Area
+        if self.trk:
+            self.trk.area = self.editor.np_array
         self.update()           # paintEvent 호출
         
-    # ───────────────────────── paintEvent ─────────────────────────
-    def paintEvent(self, ev):
-        if not self.editor:
-            return
-        pts = self.editor.points
-        if not pts:
-            return
-
-        p = QPainter(self); p.setRenderHint(QPainter.Antialiasing)
-
-        if len(pts) >= 2:
-            poly = [QPoint(*pt) for pt in pts]
-            p.setPen(QPen(QColor(0, 255, 0), 2))
-            p.setBrush(QColor(0, 255, 0, 50))
-            p.drawPolygon(poly)
-
-        p.setPen(QPen(Qt.black, 2))
-        p.setBrush(QBrush(QColor(255, 80, 80)))
-        for x, y in pts:
-            p.drawEllipse(QPoint(x, y), 8, 8)
-        p.end()
-
-
     # ── Alarm callback ──
-    def _alert(self, area, pid):
+    def _alert(self, event_type, person_id, timestamp):
+        print(f"🔥 [ALERT LOG] 호출됨: {event_type}, ID={person_id}, timestamp={timestamp:.2f}")
+        """이벤트 발생 시 호출"""
+        self.events.append({
+            "event_type": event_type,
+            "person_id": person_id,
+            "timestamp": timestamp
+        })
+        self.log.append(f"[{time.strftime('%H:%M:%S')}] {event_type} - ID: {person_id}")
+
         # plain msg
-        msg_plain = f"[ALERT] {area}: P{pid} entered!"
+        msg_plain = f"[ALERT] {event_type}: P{person_id} entered!"
 
         cur_frame = self.frame_count
         elapsed   = time.time() - self.start_time
@@ -100,89 +185,69 @@ class MainWindow(QMainWindow):
         cursor.movePosition(QTextCursor.Start)
         cursor.insertHtml(f"<span style='color:white'>{full_msg}</span><br>")
         
-    # ── UI Setup ──
-    def _build_ui(self):
-        # ── Create video display area ──
-        self.video = QLabel(alignment=Qt.AlignCenter)
-        self.video.setStyleSheet("background:#2C3E50;")
-        self.video.setMinimumSize(640, 360)
-        
-        # ── log area ──
-        self.info = QTextEdit()                 # ← QTextEdit, not QLabel
-        self.info.setReadOnly(True)
-        self.info.setFixedHeight(200)
-        self.info.setStyleSheet("background:#fff;color:#000; padding:8px;font-size:16px;")
-        
-        # ── Log area ──
-        self.log  = QTextEdit(readOnly=True)
-        self.log.setStyleSheet("background:#000;color:#fff;"
-                               "padding:6px;font-size:16px;")
-        
-        # ── Right box (Info up, Log down) ────
-        rightbox = QVBoxLayout()
-        rightbox.setContentsMargins(0, 0, 0, 0)
-        rightbox.addWidget(self.info)          
-        rightbox.addWidget(self.log, 1)        
-        
-        right = QWidget(); right.setLayout(rightbox)
-        right.setFixedWidth(380)               
-        
-        # ── Horizontal layout ──
-        hbox = QHBoxLayout()
-        hbox.setContentsMargins(0, 0, 0, 0)
-        hbox.addWidget(self.video, stretch=3)  # Left side
-        hbox.addWidget(right, stretch=1)   # Right side
+        print(f"[ALERT] {event_type} triggered for ID {person_id} at {timestamp:.2f}s")
 
-        # ── Set layout to central widget ──
-        container = QWidget()
-        container.setLayout(hbox)
-        self.setCentralWidget(container)
-
-        # ── Set window size ──
-        scr=QGuiApplication.primaryScreen().availableGeometry()
-        self.resize(scr.width(), int(scr.height()*0.9))
-        self.setWindowTitle("AI-Cam Zone Monitor")
+        
 
    # ───────────────────────── Frame Loop ─────────────────────────
-    def _next(self):
-        try:
-            res = next(self.det)
-        except StopIteration:
-            self._timer.stop(); return
+    def _next_frame(self):
 
-        frame = res.orig_img
+        
+        if not self.zone_manager:
+            return
+
+        frame, done = self.zone_manager.update()
+        if done:
+            self._timer.stop()
+            self._save_events()
+            return
+
+        frame = self.zone_manager.draw_rois(frame)
+        
+
+        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        h, w, ch = rgb_frame.shape
+        qimg = QImage(rgb_frame.data, w, h, ch * w, QImage.Format_RGB888)
+        self.video_label.setPixmap(QPixmap.fromImage(qimg))
+
         if self.frame_w is None:                          # ★ 첫 프레임
             self.frame_h, self.frame_w = frame.shape[:2]
             self.editor = Editor(
                 frame_size=(self.frame_w, self.frame_h),
-                label_rect=self.video.geometry(),
-                points=Area.tolist()
+                label_rect=self.video_label.geometry(),
+                points=self.zone_manager.areas[0].tolist() if self.zone_manager.areas else []
             )
 
-        if not self.paused:
-            self.trk.update(res)
+        # if not self.paused:
+        #     self.trk.update(detections, 
+        #         frame_idx=self.det.frame_idx, 
+        #         fps=self.det.fps)
 
-        # 영역 시각화
-        if Area.shape[0] >= 2:
-            cv2.polylines(frame, [Area.astype(int)], True,
-                          (0, 255, 0), 5, cv2.LINE_AA)
+        # # 영역 시각화
+        # if self.trk and self.trk.area is not None and self.trk.area.shape[0] >= 2:
+        #     cv2.polylines(frame, [self.trk.area.astype(int)], True,
+        #                 (0, 255, 0), 5, cv2.LINE_AA)
 
         # 경고 OSD
         if self.warning_text and time.time() - self.warning_start < self.warning_duration:
             cv2.putText(frame, self.warning_text, (50, 100),
                         FONT, 2.0, (0, 0, 255), 4, LINE_AA)
+            
+        for trk in self.zone_manager.tracks:
+            for b in trk.last_boxes:  # tracker 내부에서 저장했다면
+                self._draw_person(frame, b)
 
-        # 사람·얼굴 draw
-        for b in res.boxes:
-            if b.id is None: continue
-            (self._draw_person if int(b.cls) == 0 else self._draw_face)(frame, b)
+        # # 사람·얼굴 draw
+        # for b in res.boxes:
+        #     if b.id is None: continue
+        #     (self._draw_person if int(b.cls) == 0 else self._draw_face)(frame, b)
 
         # QLabel 업데이트
         rgb  = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         qimg = QImage(rgb.data, rgb.shape[1], rgb.shape[0],
                       3*rgb.shape[1], QImage.Format_RGB888)
-        self.video.setPixmap(QPixmap.fromImage(qimg).scaled(
-            self.video.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        self.video_label.setPixmap(QPixmap.fromImage(qimg).scaled(
+            self.video_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
 
         # FPS·통계
         self.frame_count += 1
@@ -195,20 +260,45 @@ class MainWindow(QMainWindow):
                 f"<b>• Size:</b> {self.frame_w}×{self.frame_h}<br>"
                 f"<b>• Frames:</b> {self.frame_count:,}<br>"
                 f"<b>• FPS:</b> {fps:0.1f}</span>")
-            self.last_fps_update = time.time()
+            # self.last_fps_update = time.time()
+    
+            
+    def _save_events(self):
+        if not hasattr(self, "video_src"):
+            QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
+            return
+        """SA 파일 저장"""
+        if not self.events:
+            print("⚠ 이벤트 없음 → SA 생성 생략")
+            return
+
+        sa_path = os.path.join("output", os.path.basename(self.video_src).replace(".mp4", ".xml"))
+        save_sa_xml(self.video_src, self.events, sa_path)
+        print(f"✔ SA 생성 완료: {sa_path}")
         
     def _draw_person(self, f, box):
         pid = int(box.id)
 
-        # --- id_map 방어 ---
-        if pid not in self.trk.id_map:
-            self.trk.id_map[pid] = len(self.trk.id_map) + 1
-        disp_id = self.trk.id_map[pid]
+        # --- 메인 트래커가 없으면 종료 ---
+        main_trk = self.zone_manager.tracks[0] if self.zone_manager.tracks else None
+        if not main_trk:
+            return
 
-        x1,y1,x2,y2 = map(int, box.xyxy.cpu().numpy()[0])
+        # --- id_map 동기화 ---
+        if pid not in main_trk.id_map:
+            main_trk.id_map[pid] = len(main_trk.id_map) + 1
+        disp_id = main_trk.id_map[pid]
+
+        # --- 박스 위치 계산 ---
+        x1, y1, x2, y2 = map(int, box.xyxy.cpu().numpy()[0])
         cx, cy = (x1 + x2) // 2, y2
-
-        in_area = cv2.pointPolygonTest(Area, (cx, cy), False) >= 0
+        
+        in_area = (
+        hasattr(main_trk, "area") and
+        main_trk.area is not None and
+        main_trk.area.shape[0] >= 3 and
+        cv2.pointPolygonTest(main_trk.area, (cx, cy), False) >= 0
+        )
         clr     = PERSON_IN_A1 if in_area else PERSON_CLR
         
         # ── 3-D 사다리꼴 바운딩 박스 ────────────────
@@ -221,16 +311,15 @@ class MainWindow(QMainWindow):
         cv2.polylines(f, [top],  True, clr, 2, LINE_AA)
         
         # ── 체류 시간 텍스트(원하면 유지) ─────────────
-        if disp_id in self.trk.times:
-            rec = self.trk.times[disp_id]
+        if hasattr(main_trk, "times") and disp_id in main_trk.times:
+            rec = main_trk.times[disp_id]
             now = time.time()
-            a1  = rec["a1_acc"]+(now-rec["a1_ent"] if rec["a1_ent"] else 0)
-            a2  = rec["a2_acc"]+(now-rec["a2_ent"] if rec["a2_ent"] else 0)
+            a1 = rec.get("a1_acc", 0.0) + (now - rec["a1_ent"] if rec.get("a1_ent") else 0)
+            a2 = rec.get("a2_acc", 0.0) + (now - rec["a2_ent"] if rec.get("a2_ent") else 0)
             lbl = f"P{disp_id}\nA1:{format_ms(a1)}s\nA2:{format_ms(a2)}s"
             self._boxed_text(f, lbl, (x1, y1), (x2, y2), clr)
         else:
-            # 체류시간 관리 로직을 안 쓰면 간단 라벨만
-            cv2.putText(f, f"P{disp_id}", (x1, y1-10),
+            cv2.putText(f, f"P{disp_id}", (x1, y1 - 10),
                         FONT, 0.8, clr, 2, LINE_AA)
 
     def _boxed_text(self, f, text, tl, br, clr):
@@ -248,6 +337,7 @@ class MainWindow(QMainWindow):
     def _draw_face(self,f,b):
         x1,y1,x2,y2=map(int,b.xyxy.cpu().numpy()[0])
         cv2.rectangle(f,(x1,y1),(x2,y2),FACE_CLR,2,LINE_AA)
+        
 
     # ── keyPressEvent redefinition ----------------------------------------
     def keyPressEvent(self, e: QKeyEvent):
@@ -263,7 +353,7 @@ class MainWindow(QMainWindow):
             self.paused = True
             self.warning_text = "⏸  PAUSED  (press 'W' to resume)"
             
-            pix = self.video.pixmap().copy()
+            pix = self.video_label.pixmap().copy()
             painter = QPainter(pix)
             painter.setRenderHint(QPainter.TextAntialiasing)
             painter.setPen(QColor(255,   0,   0))           # RED COLOR
@@ -271,7 +361,7 @@ class MainWindow(QMainWindow):
             painter.drawText(50, 100, self.warning_text)    # coordinate (x,y)
             painter.end()
 
-            self.video.setPixmap(pix)
+            self.video_label.setPixmap(pix)
             self._timer.stop()
             return
 
