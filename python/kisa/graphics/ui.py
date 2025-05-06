@@ -155,7 +155,7 @@ class MainWindow(QMainWindow):
         self.rtsp_map_files = [
             os.path.join(
                 self._get_last_dir(MAP_DIR),
-                os.path.splitext(os.path.basename(rtsp))[0] + ".map"
+                os.path.splitext(os.path.basename(rtsp))[0].rsplit('_', 1)[0] + ".map"
             )
             for rtsp in self.rtsp_files
         ]
