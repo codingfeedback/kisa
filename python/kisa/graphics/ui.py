@@ -1,5 +1,6 @@
 # ui.py ── PySide6 영상 + UI
 import cv2, sys, time, os, numpy as np
+import xml.etree.ElementTree as ET
 from PySide6.QtCore import QTimer, Qt, QPoint
 from PySide6.QtGui  import QImage, QPixmap, QGuiApplication, QKeyEvent, QPainter, QColor, QFont, QTextCursor, QPen, QBrush
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QLineEdit, QDialog, QDialogButtonBox,
@@ -27,6 +28,8 @@ class MainWindow(QMainWindow):
         self.events = []  # 이벤트 저장
         self._active   = {}
         self.video_src = src
+        self.rtsp_files = []
+        self.current_rtsp_idx = None
         self.edit_idx = 0
         
         # ----------------------------------
@@ -63,13 +66,7 @@ class MainWindow(QMainWindow):
         self.start_time = time.time()
         self.video_src = video_path
         # VLC HTTP 스트리밍일 경우 사전 확인
-        if video_path.startswith("http://") and video_path.endswith(".mp4"):
-            print("####### VLC HTTP 스트리밍 확인")
-            test_cap = cv2.VideoCapture(video_path)
-            if not test_cap.isOpened():
-                QMessageBox.critical(self, "스트리밍 실패", f"스트리밍에 실패했습니다:\n{video_path}")
-                return
-            test_cap.release()  # 열기만 확인했으면 바로 해제
+        
 
         # 실제 영상 분석 시작
         self.zone_manager = MultiZoneManager(video_path, self.device, self._alert)
@@ -108,17 +105,14 @@ class MainWindow(QMainWindow):
         dlg = QDialog(self)
         dlg.setWindowTitle("RTSP 주소 입력")
 
-        # 입력창
         label = QLabel("RTSP 주소를 입력하세요:")
         line_edit = QLineEdit()
         line_edit.setMinimumWidth(400)  # 👉 폭 확장
 
-        # 확인 / 취소 버튼 (수평 정렬)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(dlg.accept)
         buttons.rejected.connect(dlg.reject)
 
-        # 레이아웃 구성
         layout = QVBoxLayout()
         layout.addWidget(label)
         layout.addWidget(line_edit)
@@ -130,6 +124,38 @@ class MainWindow(QMainWindow):
             if url:
                 self.video_src = url
                 self._load_video(url)
+                
+    def _open_rtsp_list(self):
+        last_dir = self._get_last_dir(VIDEO_DIR)
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "RTSP 리스트(XML) 열기", last_dir, "XML 파일 (*.xml)"
+        )
+        if not file_path:
+            return
+        self._save_last_dir(file_path, VIDEO_DIR)
+        self.xml_path = file_path
+        tree = ET.parse(self.xml_path)
+        root = tree.getroot()
+
+        base_elem = root.find('./Paths/Path')
+        base_path = base_elem.text.strip() if base_elem is not None and base_elem.text else ""
+
+        self.rtsp_files = [
+            os.path.join(base_path, fn.text.strip())
+            for fn in root.findall('./Clips/Video/Clip/FileName')
+            if fn.text and fn.text.strip()
+        ]
+        print(f"RTSP LIST: {self.rtsp_files}")
+
+        self.current_rtsp_idx = 0
+    def next_rtsp_idx(self):
+        if self.current_rtsp_idx is None:
+            return
+        self.current_rtsp_idx += 1
+        if self.current_rtsp_idx >= len(self.rtsp_files):
+            self.current_rtsp_idx = 0
+        return self.current_rtsp_idx
+        
             
 
     def _open_map_file(self):
@@ -184,11 +210,13 @@ class MainWindow(QMainWindow):
         # ── btn area ──
         btn_open   = QPushButton("📂 비디오 열기")
         btn_rtsp   = QPushButton("📡 RTSP 열기")
+        btn_rtsp_list   = QPushButton("📋 RTSP LIST")
         btn_map    = QPushButton("📁 영역정보 열기")
         btn_export = QPushButton("⤴ SA 내보내기")
         
         btn_open.clicked.connect(self._open_video)
         btn_rtsp.clicked.connect(self._open_rtsp)
+        btn_rtsp_list.clicked.connect(self._open_rtsp_list)
         btn_map.clicked.connect(self._open_map_file)
         btn_export.clicked.connect(self._save_events)
 
@@ -198,6 +226,7 @@ class MainWindow(QMainWindow):
         rightbox = QVBoxLayout()
         rightbox.addWidget(btn_open)
         rightbox.addWidget(btn_rtsp)
+        rightbox.addWidget(btn_rtsp_list)
         rightbox.addWidget(btn_map)
         rightbox.addWidget(btn_export)
         rightbox.addWidget(self.info)          
@@ -305,7 +334,8 @@ class MainWindow(QMainWindow):
         if done:
             self._timer.stop()
             self._save_events()
-            print("############# RTSP 종료 및 재시작 ##############")
+            self._load_video(self.video_src)
+            self.next_rtsp_idx()
             # return
         else :
             if self.trk and self.trk.area is not None and self.trk.area.shape[0] >= 2:
@@ -401,9 +431,14 @@ class MainWindow(QMainWindow):
         
         #######
         os.makedirs("output", exist_ok=True)
-        sa_path = "output/1.xml"
+        xml_fname = f"{self.current_rtsp_idx:02}_sa.xml"
+        try:
+            xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
+        except Exception as e:
+            print(f"Error: {e}")
+            xml_fname = f"{self.src_name}_sa.xml"
+        sa_path = os.path.join("output", xml_fname)
         print(f"######## SA EVNETS={sa_events}")
-        # sa_path = os.path.join("output", os.path.basename(self.video_src).replace(".mp4", "_sa.xml"))
         save_sa_xml(self.video_src, sa_events, sa_path)
         print(f"✔ SA 생성 완료: {sa_path}")
         
