@@ -5,7 +5,7 @@ import os
 import cv2
 
 class MultiZoneManager:
-    def __init__(self, src, device="cuda", alert_cb=None):
+    def __init__(self, src, device="cuda", alert_cb=None, parent_start_time=None, map_file=None):
         self.device = device
         self.src = src
         self.alert_cb = alert_cb
@@ -17,6 +17,8 @@ class MultiZoneManager:
         self.cap = None
         self.frame_width = None
         self.frame_height = None
+        self.parent_start_time = parent_start_time or 0
+        self.map_file = map_file
         self._load()
 
     def _load(self):
@@ -52,10 +54,14 @@ class MultiZoneManager:
 
         if not self.areas or not self.area_types:
             print("[ERROR] No ROI loaded.")
+            if self.map_file is not None:
+                self.areas, self.area_types = parse_map_file(self.map_file)
+                if not self.areas or not self.area_types:
+                    print(f"[ERROR] No ROI loaded from {self.map_file}")
             # return
         
         for area, area_type in zip(self.areas, self.area_types):
-            self.tracks.append(ZoneTracker(self.alert_cb, area, area_type))
+            self.tracks.append(ZoneTracker(self.alert_cb, area, area_type, self.parent_start_time))
 
     def update(self):
         if not hasattr(self, "detector"):

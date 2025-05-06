@@ -14,7 +14,9 @@ from detection.multizone import MultiZoneManager
 from controller.editor import Editor    
 
 VIDEO_DIR = "video"
-MAP_DIR   = "map"
+MAP_DIR   = "/home/kisa/KISA/videos/RGB,IR 7종 map"
+
+# RTSP_MAP_DIR = "rtsp_map"
 
 
 class MainWindow(QMainWindow):
@@ -29,6 +31,7 @@ class MainWindow(QMainWindow):
         self._active   = {}
         self.video_src = src
         self.rtsp_files = []
+        self.rtsp_map_files = []
         self.current_rtsp_idx = None
         self.edit_idx = 0
         
@@ -69,7 +72,11 @@ class MainWindow(QMainWindow):
         
 
         # 실제 영상 분석 시작
-        self.zone_manager = MultiZoneManager(video_path, self.device, self._alert)
+        
+        if len(self.rtsp_map_files) > 0 and self.current_rtsp_idx < len(self.rtsp_map_files):
+            self.zone_manager = MultiZoneManager(video_path, self.device, self._alert, self.start_time, self.rtsp_map_files[self.current_rtsp_idx])
+        else:
+            self.zone_manager = MultiZoneManager(video_path, self.device, self._alert, self.start_time)
         
         if self.zone_manager.frame_width and self.zone_manager.frame_height:
             self.frame_w = int(self.zone_manager.frame_width)
@@ -145,7 +152,15 @@ class MainWindow(QMainWindow):
             for fn in root.findall('./Clips/Video/Clip/FileName')
             if fn.text and fn.text.strip()
         ]
+        self.rtsp_map_files = [
+            os.path.join(
+                MAP_DIR,
+                os.path.splitext(os.path.basename(rtsp))[0] + ".map"
+            )
+            for rtsp in self.rtsp_files
+        ]
         print(f"RTSP LIST: {self.rtsp_files}")
+        print(f"RTSP MAP LIST: {self.rtsp_map_files}")
 
         self.current_rtsp_idx = 0
     def next_rtsp_idx(self):
@@ -417,6 +432,7 @@ class MainWindow(QMainWindow):
             pid = event["pid"]
             if event["event_type"] in ["INTRUSION", "LOITERING"]:
                 event_map[pid] = event["time"]
+                # start_time = event_map[pid]
                 sa_events.append({
                     "class": "Intrusion" if event["event_type"] == "INTRUSION" else "Loitering",
                     "start_time_sec": event["time"],

@@ -11,8 +11,9 @@ LOITER_THRESHOLD = 10.0 # 10초 이상 체류 → 배회
 LOITER_GRACE = 10.0 # 이벤트 시작 후 10초 내 정상 검출
 
 class ZoneTracker:
-    def __init__(self, alert_cb, area_poly, area_type):
-        self.start_time = time.time()
+    def __init__(self, alert_cb, area_poly, area_type, parent_start_time):
+        # self.start_time = time.time()
+        self.start_time = parent_start_time
         self.id_map = {} # raw → disp
         self.next_disp = 1
         self.hist = defaultdict(list) # disp → [(x,y,t)]
