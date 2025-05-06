@@ -101,6 +101,6 @@ class MultiZoneManager:
         self.areas = areas
         self.area_types = area_types
         self.tracks = [
-            ZoneTracker(alert_cb, area, typ)
+            ZoneTracker(alert_cb, area, typ, self.parent_start_time)
             for area, typ in zip(areas, area_types)
         ]
