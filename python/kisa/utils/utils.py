@@ -64,7 +64,7 @@ def parse_map_file(map_file):
     """
     if not os.path.exists(map_file):
         print(f"[ERROR] 파일이 존재하지 않음: {map_file}")
-        return None
+        return None, None
     
     try:
         tree = ET.parse(map_file)

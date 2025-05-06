@@ -14,7 +14,7 @@ from detection.multizone import MultiZoneManager
 from controller.editor import Editor    
 
 VIDEO_DIR = "video"
-MAP_DIR   = "/home/kisa/KISA/videos/RGB,IR 7종 map"
+MAP_DIR   = "map"
 
 # RTSP_MAP_DIR = "rtsp_map"
 
@@ -154,7 +154,7 @@ class MainWindow(QMainWindow):
         ]
         self.rtsp_map_files = [
             os.path.join(
-                MAP_DIR,
+                self.settings_paths[MAP_DIR],
                 os.path.splitext(os.path.basename(rtsp))[0] + ".map"
             )
             for rtsp in self.rtsp_files

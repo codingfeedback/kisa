@@ -55,6 +55,7 @@ class MultiZoneManager:
         if not self.areas or not self.area_types:
             print("[ERROR] No ROI loaded.")
             if self.map_file is not None:
+                print(f"Loading ROI from specified map file: {self.map_file}")
                 self.areas, self.area_types = parse_map_file(self.map_file)
                 if not self.areas or not self.area_types:
                     print(f"[ERROR] No ROI loaded from {self.map_file}")
