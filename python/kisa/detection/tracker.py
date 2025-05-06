@@ -12,6 +12,7 @@ LOITER_GRACE = 10.0 # 이벤트 시작 후 10초 내 정상 검출
 
 class ZoneTracker:
     def __init__(self, alert_cb, area_poly, area_type):
+        self.start_time = time.time()
         self.id_map = {} # raw → disp
         self.next_disp = 1
         self.hist = defaultdict(list) # disp → [(x,y,t)]
@@ -32,7 +33,8 @@ class ZoneTracker:
 
     # --------------------------------------------------------
     def update(self, yolo_res, frame_idx, fps):
-        now = frame_idx / fps # 동영상 기준 시간(초)
+        # now = frame_idx / fps # 동영상 기준 시간(초)
+        now = time.time() - self.start_time
         self.last_boxes = yolo_res
 
         # 1) 현재 프레임 사람(box)마다 처리

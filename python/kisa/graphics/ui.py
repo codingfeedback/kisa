@@ -59,8 +59,12 @@ class MainWindow(QMainWindow):
     def _load_video(self, video_path: str):
         print(f"video load {video_path}")
         
+        self.frame_count=0
+        self.start_time = time.time()
+        self.video_src = video_path
         # VLC HTTP 스트리밍일 경우 사전 확인
         if video_path.startswith("http://") and video_path.endswith(".mp4"):
+            print("####### VLC HTTP 스트리밍 확인")
             test_cap = cv2.VideoCapture(video_path)
             if not test_cap.isOpened():
                 QMessageBox.critical(self, "스트리밍 실패", f"스트리밍에 실패했습니다:\n{video_path}")
@@ -69,6 +73,10 @@ class MainWindow(QMainWindow):
 
         # 실제 영상 분석 시작
         self.zone_manager = MultiZoneManager(video_path, self.device, self._alert)
+        
+        if self.zone_manager.frame_width and self.zone_manager.frame_height:
+            self.frame_w = int(self.zone_manager.frame_width)
+            self.frame_h = int(self.zone_manager.frame_height)
         self.src_name = os.path.basename(video_path) if not video_path.startswith("http") else video_path
         self._timer.start()
         
@@ -217,7 +225,7 @@ class MainWindow(QMainWindow):
         
     # ───────────────────────── 마우스 입력 ─────────────────────────
     def mousePressEvent(self, ev):
-        print(f"Mouse Pressed: {ev.pos()}")
+        # print(f"Mouse Pressed: {ev.pos()}")
         if not self.editor or not self.video_label.geometry().contains(ev.pos()):
             return
         lp = ev.pos() - self.video_label.pos()
@@ -246,10 +254,15 @@ class MainWindow(QMainWindow):
     def _alert(self, event_type, person_id, timestamp):
         print(f"🔥 [ALERT LOG] 호출됨: {event_type}, ID={person_id}, timestamp={timestamp:.2f}")
         """이벤트 발생 시 호출"""
+        # self.events.append({
+        #     "event_type": event_type,
+        #     "person_id": person_id,
+        #     "timestamp": timestamp
+        # })
         self.events.append({
             "event_type": event_type,
-            "person_id": person_id,
-            "timestamp": timestamp
+            "pid": person_id,
+            "time": timestamp
         })
         self.log.append(f"[{time.strftime('%H:%M:%S')}] {event_type} - ID: {person_id}")
 
@@ -292,6 +305,7 @@ class MainWindow(QMainWindow):
         if done:
             self._timer.stop()
             self._save_events()
+            print("############# RTSP 종료 및 재시작 ##############")
             # return
         else :
             if self.trk and self.trk.area is not None and self.trk.area.shape[0] >= 2:
@@ -344,13 +358,14 @@ class MainWindow(QMainWindow):
                 f"<b>• Name:</b> {self.src_name}<br>"
                 f"<b>• Size:</b> {self.frame_w}×{self.frame_h}<br>"
                 f"<b>• Frames:</b> {self.frame_count:,}<br>"
-                f"<b>• FPS:</b> {fps:0.1f}<br>"
+                # f"<b>• FPS:</b> {fps:0.1f}<br>"
+                f"<b>• Time:</b> {elapsed:0.2f}<br>"
                 f"<b>{map_info}</span>"  # map 파일 이름만 출력
                 f"<br>"
                 f"<span style='font-size:12px'>"
                 f"<b>· shortcuts:</b><br>"
                 f"<b> - '1'=DetectArea, '2'=Loitering, '3'=Intrusion</b><br>"
-                f"<b> - 'S': Pause, 'W': Play, 'Q': Quit</b>"
+                f"<b> - 'Q': Quit</b>"
                 ) 
             
             
@@ -359,12 +374,37 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
             return
         """SA 파일 저장"""
+        print(f"SA 생성 시작... self.video_src={self.video_src}, self.events={self.events}")
         if not self.events:
             print("⚠ 이벤트 없음 → SA 생성 생략")
             return
 
-        sa_path = os.path.join("output", os.path.basename(self.video_src).replace(".mp4", "_sa.xml"))
-        save_sa_xml(self.video_src, self.events, sa_path)
+        # 이벤트 처리
+        sa_events = []
+        event_map = {}  # pid별 이벤트 시작 시간 저장
+        
+        for event in self.events:
+            pid = event["pid"]
+            if event["event_type"] in ["INTRUSION", "LOITERING"]:
+                event_map[pid] = event["time"]
+            elif event["event_type"] == "LOITERING_EXIT" and pid in event_map:
+                start_time = event_map[pid]
+                duration = event["time"] - start_time
+                sa_events.append({
+                    "class": "Loitering",
+                    "start_time_sec": start_time,
+                    "duration_sec": duration
+                })
+                del event_map[pid]
+        
+        
+        
+        #######
+        os.makedirs("output", exist_ok=True)
+        sa_path = "output/1.xml"
+        print(f"######## SA EVNETS={sa_events}")
+        # sa_path = os.path.join("output", os.path.basename(self.video_src).replace(".mp4", "_sa.xml"))
+        save_sa_xml(self.video_src, sa_events, sa_path)
         print(f"✔ SA 생성 완료: {sa_path}")
         
         
@@ -454,6 +494,7 @@ class MainWindow(QMainWindow):
             return
 
         # Pause shortcut key  (S 키)
+        '''
         if key == Qt.Key_S and not self.paused:
             self.paused = True
             self.warning_text = "⏸  PAUSED  (press 'W' to resume)"
@@ -476,3 +517,4 @@ class MainWindow(QMainWindow):
             self.warning_text = ""          # PAUSED pharase clear
             self.paused = False
             return
+        '''

@@ -14,12 +14,23 @@ class MultiZoneManager:
         self.areas = []
         self.area_types = []
         self.fps = 25  # 기본 FPS
+        self.cap = None
+        self.frame_width = None
+        self.frame_height = None
         self._load()
 
     def _load(self):
-        cap = cv2.VideoCapture(self.src)
-        self.fps = cap.get(cv2.CAP_PROP_FPS) or 25
-        cap.release()
+        print(f"Mulktizon Manager Loading video source: {self.src}")
+        try :
+            self.cap = cv2.VideoCapture(self.src)
+            self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 25
+            self.frame_width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+            self.frame_height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+            self.cap.release()
+        except Exception as e:
+            print(f"[ERROR] Failed to open video source: {self.src}")
+            print(e)
+            return
 
         # 동영상과 같은 경로에서 .map 또는 .xml 파일 찾기
         base_path = os.path.splitext(self.src)[0]
@@ -59,8 +70,8 @@ class MultiZoneManager:
 
         for trk in self.tracks:
             trk.update(result.boxes, frame_idx=self.frame_idx, fps=self.fps)
-        cv2.imshow("frame", result.orig_img)
-        cv2.waitKey(1)
+        # cv2.imshow("frame", result.orig_img)
+        # cv2.waitKey(1)
         self.frame_idx += 1
         return result.orig_img, False
 
