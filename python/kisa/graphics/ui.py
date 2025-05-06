@@ -417,6 +417,11 @@ class MainWindow(QMainWindow):
             pid = event["pid"]
             if event["event_type"] in ["INTRUSION", "LOITERING"]:
                 event_map[pid] = event["time"]
+                sa_events.append({
+                    "class": "Intrusion" if event["event_type"] == "INTRUSION" else "Loitering",
+                    "start_time_sec": event["time"],
+                    "duration_sec": 0
+                })
             elif event["event_type"] == "LOITERING_EXIT" and pid in event_map:
                 start_time = event_map[pid]
                 duration = event["time"] - start_time
