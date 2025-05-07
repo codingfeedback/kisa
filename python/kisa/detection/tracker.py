@@ -132,11 +132,12 @@ class ZoneTracker:
             elif self.area_type == "Intrusion":
                 # 진입
                 if is_area_approach and not S.get("inside", False):
-                    S["inside"] = True
-                    S["enter_t"] = now
-                    S["intrusion_sent"] = False
-                    self.alert("INTRUSION", self.id_map[pid], now)
-                    S["intrusion_sent"] = True
+                    if S.get("intrusion_sent", False) == False:
+                        S["inside"] = True
+                        S["enter_t"] = now
+                        S["intrusion_sent"] = False
+                        self.alert("INTRUSION", self.id_map[pid], now)
+                        S["intrusion_sent"] = True
                 
                 # 이탈
                 elif not is_area_out and S.get("inside", False):
@@ -144,7 +145,7 @@ class ZoneTracker:
                         self.alert("INTRUSION_EXIT", self.id_map[pid], now)
                     S["inside"] = False
                     S["enter_t"] = None
-                    S["intrusion_sent"] = False
+                    # S["intrusion_sent"] = False
 
     # --------------------------------------------------------
     def _find_matching_pid(self, cx, cy, max_distance=50):
