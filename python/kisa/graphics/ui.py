@@ -228,12 +228,14 @@ class MainWindow(QMainWindow):
         btn_rtsp_list   = QPushButton("📋 RTSP LIST")
         btn_map    = QPushButton("📁 영역정보 열기")
         btn_export = QPushButton("⤴ SA 내보내기")
+        btn_initial = QPushButton("🔄 초기화")
         
         btn_open.clicked.connect(self._open_video)
         btn_rtsp.clicked.connect(self._open_rtsp)
         btn_rtsp_list.clicked.connect(self._open_rtsp_list)
         btn_map.clicked.connect(self._open_map_file)
         btn_export.clicked.connect(self._save_events)
+        btn_initial.clicked.connect(self._init_times)
 
         
         
@@ -244,6 +246,7 @@ class MainWindow(QMainWindow):
         rightbox.addWidget(btn_rtsp_list)
         rightbox.addWidget(btn_map)
         rightbox.addWidget(btn_export)
+        rightbox.addWidget(btn_initial)
         rightbox.addWidget(self.info)          
         rightbox.addWidget(self.log, 1)        
         
@@ -473,6 +476,11 @@ class MainWindow(QMainWindow):
         print(f"######## SA EVNETS={sa_events}")
         save_sa_xml(self.video_src, sa_events, sa_path)
         print(f"✔ SA 생성 완료: {sa_path}")
+    def _init_times(self):
+        self._timer.stop()
+        self._save_events()
+        
+        self._load_video(self.video_src)
         
         
     def _draw_person(self, f, box):
