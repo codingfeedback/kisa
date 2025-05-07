@@ -349,6 +349,7 @@ class MainWindow(QMainWindow):
         if done:
             self._timer.stop()
             self._save_events()
+            
             self._load_video(self.video_src)
             self.next_rtsp_idx()
             # return
@@ -433,11 +434,11 @@ class MainWindow(QMainWindow):
             if event["event_type"] in ["INTRUSION", "LOITERING"]:
                 event_map[pid] = event["time"]
                 # start_time = event_map[pid]
-                sa_events.append({
-                    "class": "Intrusion" if event["event_type"] == "INTRUSION" else "Loitering",
-                    "start_time_sec": event["time"],
-                    "duration_sec": 0
-                })
+                # sa_events.append({
+                #     "class": "Intrusion" if event["event_type"] == "INTRUSION" else "Loitering",
+                #     "start_time_sec": event["time"],
+                #     "duration_sec": 0
+                # })
             elif event["event_type"] == "LOITERING_EXIT" and pid in event_map:
                 start_time = event_map[pid]
                 duration = event["time"] - start_time
@@ -447,12 +448,22 @@ class MainWindow(QMainWindow):
                     "duration_sec": duration
                 })
                 del event_map[pid]
+            elif event["event_type"] == "INTRUSION_EXIT" and pid in event_map:
+                print(f" ########### INTRUSION_EXIT pid={pid} event={event} ######")
+                start_time = event_map[pid]
+                duration = event["time"] - start_time
+                sa_events.append({
+                    "class": "Intrusion",
+                    "start_time_sec": start_time,
+                    "duration_sec": duration
+                })
+                del event_map[pid]
         
         
         
         #######
         os.makedirs("output", exist_ok=True)
-        xml_fname = f"{self.current_rtsp_idx:02}_sa.xml"
+        xml_fname = f"{self.src_name}_sa.xml"
         try:
             xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
         except Exception as e:
