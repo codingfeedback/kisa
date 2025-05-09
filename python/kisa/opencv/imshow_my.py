@@ -71,16 +71,16 @@ def imshow_with_detection(src, device="cuda"):
             text_x = int((area[0][0] + area[2][0] - text_size[0]) / 2)  # 영역의 중앙에 텍스트 배치
             text_y = int((area[0][1] + area[2][1] + text_size[1]) / 2)
             
-            cv2.putText(frame, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
+            # cv2.putText(frame, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
         
         frame_idx += 1
         
         # 프레임 표시
-        cv2.imshow("YOLO Detection", frame)
+        # cv2.imshow("YOLO Detection", frame)
         
         # 'q' 키로 종료
-        if cv2.waitKey(1) & 0xFF == ord('q'):
-            break
+        # if cv2.waitKey(1) & 0xFF == ord('q'):
+            # break
     
-    cv2.destroyAllWindows()
+    # cv2.destroyAllWindows()
     return events
