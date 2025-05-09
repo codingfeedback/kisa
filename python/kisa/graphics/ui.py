@@ -301,11 +301,8 @@ class MainWindow(QMainWindow):
     def _alert(self, event_type, person_id, timestamp):
         print(f"🔥 [ALERT LOG] 호출됨: {event_type}, ID={person_id}, timestamp={timestamp:.2f}")
         """이벤트 발생 시 호출"""
-        # self.events.append({
-        #     "event_type": event_type,
-        #     "person_id": person_id,
-        #     "timestamp": timestamp
-        # })
+        self.events = [ev for ev in self.events if ev["event_type"] != event_type]
+        
         self.events.append({
             "event_type": event_type,
             "pid": person_id,
@@ -428,39 +425,35 @@ class MainWindow(QMainWindow):
             print("⚠ 이벤트 없음 → SA 생성 생략")
             return
 
-        # 이벤트 처리
         sa_events = []
-        event_map = {}  # pid별 이벤트 시작 시간 저장
-        
+        event_map = {}  # pid → (start_time, class_name)
+
         for event in self.events:
             pid = event["pid"]
-            if event["event_type"] in ["INTRUSION", "LOITERING"]:
-                event_map[pid] = event["time"]
-                # start_time = event_map[pid]
-                # sa_events.append({
-                #     "class": "Intrusion" if event["event_type"] == "INTRUSION" else "Loitering",
-                #     "start_time_sec": event["time"],
-                #     "duration_sec": 0
-                # })
-            elif event["event_type"] == "LOITERING_EXIT" and pid in event_map:
-                start_time = event_map[pid]
+            etype = event["event_type"]
+
+            if etype in ["INTRUSION", "LOITERING"]:
+                cls_name = "Intrusion" if etype == "INTRUSION" else "Loitering"
+                event_map[pid] = (event["time"], cls_name)
+
+            elif etype in ["LOITERING_EXIT", "INTRUSION_EXIT"] and pid in event_map:
+                start_time, cls_name = event_map.pop(pid)
                 duration = event["time"] - start_time
                 sa_events.append({
-                    "class": "Loitering",
+                    "class": cls_name,
                     "start_time_sec": start_time,
                     "duration_sec": duration
                 })
-                del event_map[pid]
-            elif event["event_type"] == "INTRUSION_EXIT" and pid in event_map:
-                print(f" ########### INTRUSION_EXIT pid={pid} event={event} ######")
-                start_time = event_map[pid]
-                duration = event["time"] - start_time
-                sa_events.append({
-                    "class": "Intrusion",
-                    "start_time_sec": start_time,
-                    "duration_sec": duration
-                })
-                del event_map[pid]
+
+        # 종료 이벤트가 없는 pid도 강제 기록
+        if event_map:
+            print(f"[⚠] 종료 이벤트가 없는 PID 강제 기록: {list(event_map.keys())}")
+        for pid, (start_time, cls_name) in event_map.items():
+            sa_events.append({
+                "class": cls_name,
+                "start_time_sec": start_time,
+                "duration_sec": 0
+            })
         
         
         
