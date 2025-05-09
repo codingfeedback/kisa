@@ -174,9 +174,9 @@ class MainWindow(QMainWindow):
             
 
     def _open_map_file(self):
-        if not self.zone_manager:
-            QMessageBox.warning(self, "경고", "먼저 비디오나 RTSP를 열어 주세요.")
-            return
+        # if not self.zone_manager:
+        #     QMessageBox.warning(self, "경고", "먼저 비디오나 RTSP를 열어 주세요.")
+        #     return
         
         last_dir = self._get_last_dir(MAP_DIR)
         file, _ = QFileDialog.getOpenFileName(self, "영역정보 파일 열기", last_dir, "Map Files (*.map *.xml)")
@@ -322,7 +322,7 @@ class MainWindow(QMainWindow):
         # log msg
         full_msg = f"[{ts_str} | F{cur_frame:,}] {msg_plain}"
 
-        # console + OSD
+        # console + OSDㄴ
         print(full_msg)
         self.warning_text  = "WARNING: " + msg_plain
         self.warning_start = time.time()
