@@ -18,7 +18,7 @@ while True:
     if not ret:
         print("Failed to read frame")
         break
-    cv2.imshow("RTSP Stream", frame)
+    # cv2.imshow("RTSP Stream", frame)
     if cv2.waitKey(1) == 27:  # ESC key
         break
 
