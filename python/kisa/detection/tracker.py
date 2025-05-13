@@ -34,8 +34,8 @@ class ZoneTracker:
 
     # --------------------------------------------------------
     def update(self, yolo_res, frame_idx, fps):
-        # now = frame_idx / fps # 동영상 기준 시간(초)
-        now = time.time() - self.start_time
+        now = frame_idx / fps # 동영상 기준 시간(초)
+        # now = time.time() - self.start_time
         self.last_boxes = yolo_res
 
         # 1) 현재 프레임 사람(box)마다 처리
@@ -53,7 +53,7 @@ class ZoneTracker:
             # 바운딩 박스의 네 모서리
             box_corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
             inside_points = [is_inside(self.area, float(x), float(y)) for x, y in box_corners]
-            is_area_out = any(inside_points) # 모두 영역 내부에 있으면 True
+            is_area_out = all(inside_points) # 모두 영역 내부에 있으면 True
 
             # 모든 영역 라인 진입 (단순이 점이 들어갔냐 아니냐 로 판단)
             # is_area_approach = is_inside(self.area, float(center_cx), float(center_cy))
@@ -62,7 +62,7 @@ class ZoneTracker:
 
             # IOU기반 사람 진입 판단
             # area&person 교차영역/ person 전체 박스
-            is_area_approach = calculate_intersection_ratio(bbox_polygon, self.area) >= 0.8
+            is_area_approach = 0.8 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1
             
             # id switching 방지
             if pid not in self.id_map:
@@ -79,7 +79,7 @@ class ZoneTracker:
             
             
             # --- 사람 상태 업데이트 ---
-            curr_inside = is_inside(self.area, float(center_cx), float(center_cy))
+            curr_inside = 0.8 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1
             prev_inside = S.get("last_inside", False)
             
             

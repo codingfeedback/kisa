@@ -4,6 +4,7 @@ import numpy as np
 import time
 import os
 import xml.etree.ElementTree as ET
+from shapely.geometry import Polygon, LineString
 
 # ─── CONFIG ────────────────────────────────
 AREA1_FLOOR_CLR = (102, 0, 255)
@@ -113,3 +114,37 @@ def calculate_intersection_ratio(bbox, polygon):
     # 겹치는 비율 계산 (바운딩 박스 대비)
     return intersection_area / bbox_area
     
+def determine_bbox_movement_with_crossing(area, bbox_prev, bbox_curr):
+    """
+    bbox가 폴리곤 영역(area)에 대해 외부 → 내부로 진입했는지,
+    내부 → 외부로 이탈했는지 판단하여 flag 반환
+
+    Returns:
+        'enter': 외부 → 내부로 진입
+        'exit' : 내부 → 외부로 이탈
+        None   : 상태 변화 없음
+    """
+    if bbox_prev is None:
+        return None
+
+    def center(bbox):
+        x1, y1, x2, y2 = bbox
+        return ((x1 + x2) / 2, (y1 + y2) / 2)
+
+    c_prev = center(bbox_prev)
+    c_curr = center(bbox_curr)
+
+    movement_line = LineString([c_prev, c_curr])
+    poly = Polygon(area)
+
+    was_inside = poly.contains(LineString([c_prev, c_prev]))
+    is_inside = poly.contains(LineString([c_curr, c_curr]))
+    intersects = movement_line.intersects(poly)
+
+    # print(f"was_inside={was_inside}, is_inside={is_inside}, intersects={intersects}")
+
+    if not was_inside and is_inside and intersects:
+        return 'enter'
+    elif was_inside and not is_inside and intersects:
+        return 'exit'
+    return None

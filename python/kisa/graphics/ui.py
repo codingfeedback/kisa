@@ -504,13 +504,17 @@ class MainWindow(QMainWindow):
         clr     = PERSON_IN_A1 if in_area else PERSON_CLR
         
         # ── 3-D 사다리꼴 바운딩 박스 ────────────────
-        depth = 40
-        base  = np.array([[x1,y1],[x2,y1],[x2,y2],[x1,y2]])
-        top   = base.copy(); top[:,0] -= depth; top[:,1] -= depth
-        for p, t in zip(base, top):
-            cv2.line(f, tuple(p), tuple(t), clr, 2, LINE_AA)
-        cv2.polylines(f, [base], True, clr, 2, LINE_AA)
-        cv2.polylines(f, [top],  True, clr, 2, LINE_AA)
+        # depth = 5
+        # base  = np.array([[x1,y1],[x2,y1],[x2,y2],[x1,y2]])
+        # top   = base.copy(); top[:,0] -= depth; top[:,1] -= depth
+        # for p, t in zip(base, top):
+        #     cv2.line(f, tuple(p), tuple(t), clr, 2, LINE_AA)
+        # cv2.polylines(f, [base], True, clr, 2, LINE_AA)
+        # cv2.polylines(f, [top],  True, clr, 2, LINE_AA)
+
+        # ── 일반 바운딩 박스 ────────────────
+        cv2.rectangle(f, (x1, y1), (x2, y2), clr, 2)  
+
         
         # ── 체류 시간 텍스트(원하면 유지) ─────────────
         if hasattr(main_trk, "times") and disp_id in main_trk.times:
