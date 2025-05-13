@@ -1,5 +1,5 @@
 from detection.detection import YOLODetector
-from python.kisa.detection.tracker_khd import ZoneTracker
+from detection.tracker_khd import ZoneTracker
 # from detection.tracker import ZoneTracker
 from utils.utils import parse_map_file
 import os
