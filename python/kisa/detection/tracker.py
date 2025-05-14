@@ -2,13 +2,9 @@
 
 from collections import defaultdict
 import time, cv2, numpy as np
-from utils.utils import is_inside, calculate_intersection_ratio
+from utils.utils import calculate_intersection_ratio, determine_bbox_movement_with_crossing
 
-MISSING_THRESH, ENTER_THRESH = 30, 6 # 프레임 단위
-
-INTRUSION_GRACE = 2.0 # 이벤트 시작 후 2초 내 정상 검출
 LOITER_THRESHOLD = 10.0 # 10초 이상 체류 → 배회
-LOITER_GRACE = 10.0 # 이벤트 시작 후 10초 내 정상 검출
 
 class ZoneTracker:
     def __init__(self, alert_cb, area_poly, area_type, parent_start_time):
@@ -24,12 +20,13 @@ class ZoneTracker:
         self.area_type = area_type
         self.last_boxes = []
         self.loitering_active = False
+        self.prev_bboxes = {}  # 사람 ID별 이전 프레임 bbox 저장용
         self.state = defaultdict(lambda: {
             "inside": False,
             "enter_t": None,
+            "is_line_cross_from_outside": False,
             "intrusion_sent": False,
             "loiter_sent": False,
-            "loitering_approach" : False,
         })
 
     # --------------------------------------------------------
@@ -46,24 +43,8 @@ class ZoneTracker:
             x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
             bbox_polygon = [x1, y1, x2, y2]
 
-            head_cx, head_cy = (x1 + x2) // 2, y1 # 발 위치
-            foot_cx, foot_cy = (x1 + x2) // 2, y2 # 발 위치
             center_cx, center_cy = (x1 + x2) // 2, (y1 + y2) // 2
-            
-            # 바운딩 박스의 네 모서리
-            box_corners = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
-            inside_points = [is_inside(self.area, float(x), float(y)) for x, y in box_corners]
-            is_area_out = all(inside_points) # 모두 영역 내부에 있으면 True
 
-            # 모든 영역 라인 진입 (단순이 점이 들어갔냐 아니냐 로 판단)
-            # is_area_approach = is_inside(self.area, float(center_cx), float(center_cy))
-            # 모든 영역 라인 이탈 
-            # is_area_out = is_inside(self.area, float(foot_cx), float(foot_cy))
-
-            # IOU기반 사람 진입 판단
-            # area&person 교차영역/ person 전체 박스
-            is_area_approach = 0.8 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1
-            
             # id switching 방지
             if pid not in self.id_map:
                 matched_pid = self._find_matching_pid(center_cx, center_cy)
@@ -76,43 +57,45 @@ class ZoneTracker:
                     self.next_disp += 1
 
             S = self.state[pid]
-            
-            
-            # --- 사람 상태 업데이트 ---
-            curr_inside = 0.8 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1
-            prev_inside = S.get("last_inside", False)
-            
-            
 
-            # 마지막에 상태 저장
-            S["last_inside"] = curr_inside
-            S["last_cx"] = center_cx
-            S["last_cy"] = center_cy
-
+            if self.area_type == "Loitering" or self.area_type == "Intrusion":
+                # IOU기반 사람 진입 판단
+                # area&person 교차영역/ person 전체 박스
+                
+                # 0.9 ~ 0.95 사이의 적당한 값 찾으면 될것같음
+                # 좁은 영역에서 너무 높은값을 쓰면 진입판단을 놓치는 경우가 있음
+                # 반대로 값이 너무 낮으면 진입판단을 너무 일찍해버려서 GT파일의 alarm start time과 비교했을때
+                # 1~3초정도 일찍 alarm start time이 찍힘 이 경우 2초까지는 통과지만 3초부터 불통이기에 값을 너무 낮추면 안된다고 생각
+                is_area_approach = 0.95 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1
+            
             # --- 배회(Loitering) 진입 | 이탈 ---
             # 라인 crossing 순간에만 True
             # Loitering 영역 처리
             # .map파일에서 loitering 영역을 
             if self.area_type == "Loitering":
-                # 진입(라인 crossing): 밖→안
-                if curr_inside and not prev_inside:
-                    S["inside"] = True
-                    S["enter_t"] = now
-                    S["loiter_sent"] = False
-                    S["loitering_approach"] = True
+                bbox_curr = bbox_polygon
+                # prev bbox
+                bbox_prev = self.prev_bboxes.get(pid)
+                flag = None
+                if bbox_prev is not None:
+                    # 사람이 외부에서 내부로 진입했는지 판단하는 함수
+                    # area 외부에서 내부로 진입했다면 pid state 의 is_line_cross_from_outside 값을 True로
+                    flag = determine_bbox_movement_with_crossing(self.area, bbox_prev, bbox_curr)
+                    if flag == 'enter':
+                        print(f"[{now:.1f}s] ID {pid} entered loitering area.")
+                        S["is_line_cross_from_outside"] = True
+                # 현재 bbox 저장해두기 (다음 프레임에서 prev로 쓰기)
+                self.prev_bboxes[pid] = bbox_curr
+                # is_line_cross_from_outside가 True이고 IOU가 95프로 이상이라면 진입으로 판단
+                # "inside" => True
+                # 진입까지는 intrusion도 동일
+                if S["is_line_cross_from_outside"] and is_area_approach:
+                    if not S["inside"]:
+                        S["inside"] = True
+                        S["enter_t"] = now
+                        S["loiter_sent"] = False
 
-                # 이탈(라인 crossing): 안→밖
-                elif not curr_inside and prev_inside and S.get("inside", False):
-                    if S["loiter_sent"]:
-                        self.alert("LOITERING_EXIT", self.id_map[pid], now)
-                    S["inside"] = False
-                    S["enter_t"] = None
-                    S["loitering_approach"] = False
-
-                S["last_inside"] = curr_inside
-
-                # --- 마지막에 들어온 사람만 loitering 알람 ---
-                # 1. 영역 내 진입자 중 가장 최근에 들어온 사람 찾기
+                # 
                 inside_pids = [pid for pid, state in self.state.items() if state.get("inside", False)]
                 if inside_pids:
                     # 가장 최근에 들어온 사람
@@ -120,35 +103,38 @@ class ZoneTracker:
                     latest_state = self.state[latest_pid]
                     dwell = now - latest_state["enter_t"]
                     # 2. 알람이 아직 안 울렸고, 체류 시간이 기준을 넘으면 알람
+                    # 알람 한번 울리면 더이상 이 if문 실행 안되게 ㄱ
                     if not latest_state.get("loiter_sent", False) and dwell >= LOITER_THRESHOLD:
                         self.alert("LOITERING", self.id_map[latest_pid], now)
                         latest_state["loiter_sent"] = True
-                        latest_state["loitering_approach"] = False
-
-                S["last_inside"] = curr_inside
             
-
-            # --- 침입(Intrusion) 진입 | 이탈 ---
+            # 침입 알람은 진입하는 그 즉시 알람을 울리지만, 1~2초정도 뒤에 알람을 울려도 괜찮을것같음
+            # -2초 +10 초까지 허용이니까
             elif self.area_type == "Intrusion":
-                # 진입
-                if is_area_approach and not S.get("inside", False):
-                    if S.get("intrusion_sent", False) == False:
+                bbox_curr = bbox_polygon
+                # prev bbox
+                bbox_prev = self.prev_bboxes.get(pid)
+
+                flag = None
+                if bbox_prev is not None:
+                    flag = determine_bbox_movement_with_crossing(self.area, bbox_prev, bbox_curr)
+                    if flag == 'enter':
+                        print(f"[{now:.1f}s] ID {pid} entered intrusion area.")
+                        S["is_line_cross_from_outside"] = True
+                # 현재 bbox 저장해두기 (다음 프레임에서 prev로 쓰기)
+                self.prev_bboxes[pid] = bbox_curr
+
+                if S["is_line_cross_from_outside"] and is_area_approach:
+                    if not S["inside"]:
                         S["inside"] = True
                         S["enter_t"] = now
                         S["intrusion_sent"] = False
                         self.alert("INTRUSION", self.id_map[pid], now)
                         S["intrusion_sent"] = True
-                
-                # 이탈
-                elif not is_area_out and S.get("inside", False):
-                    if S.get('intrusion_sent', False):
-                        self.alert("INTRUSION_EXIT", self.id_map[pid], now)
-                    S["inside"] = False
-                    S["enter_t"] = None
-                    # S["intrusion_sent"] = False
 
-    # --------------------------------------------------------
-    def _find_matching_pid(self, cx, cy, max_distance=50):
+    # ---------- id switching을 최소화하기 위한 함수 ---------------
+    # 영역에 진입할때 id switching이 되면 시나리오가 깨지는 현상 방지
+    def _find_matching_pid(self, cx, cy, max_distance=25):
         """이전 pid 중에서 현재 위치와 가까운 pid를 찾음"""
         for pid, state in self.state.items():
             if "last_cx" in state and "last_cy" in state:
@@ -156,11 +142,3 @@ class ZoneTracker:
                 if distance <= max_distance:
                     return pid
         return None
-
-    # --------------------------------------------------------
-    # def _garbage_collect(self, now, ttl=5):
-    #     """최근 ttl초 동안 업데이트 안 된 PID 제거(옵션)"""
-    #     remove = [pid for pid,s in self.state.items()
-    #               if s["enter_t"] and now - s["enter_t"] > 60]
-    #     for pid in remove:
-    #         self.state.pop(pid, None)

@@ -123,6 +123,8 @@ def determine_bbox_movement_with_crossing(area, bbox_prev, bbox_curr):
         'enter': 외부 → 내부로 진입
         'exit' : 내부 → 외부로 이탈
         None   : 상태 변화 없음
+    외부에서 내부로 진입했을때만 "진입"으로 판단
+    내부에서 id switching시 여러번 알람을 울리는것을 방지하기 위함
     """
     if bbox_prev is None:
         return None
@@ -130,18 +132,22 @@ def determine_bbox_movement_with_crossing(area, bbox_prev, bbox_curr):
     def center(bbox):
         x1, y1, x2, y2 = bbox
         return ((x1 + x2) / 2, (y1 + y2) / 2)
-
+    
     c_prev = center(bbox_prev)
     c_curr = center(bbox_curr)
 
+    # 이전 bbox와 현재 bbox의 중심점을 연결해서 Line을 생성
+    # movement line이 area와 교차하였는지 검증하기 위함.
     movement_line = LineString([c_prev, c_curr])
     poly = Polygon(area)
 
+    # "이전" bbox의 중심점이 area에 포함이 안됐고, "현재" bbox의 중심점이 area에 포함된 상태에서 
+    # movement_line이 area의 한 변과 교차했다면 "enter" 로 판단
+    # 반대로 "이전" bbox의 줌심점이 area에 포함된 상태에서 "현재" bbox의 중심점이 area에 포함이 안돼있는 상태라면
+    # movement_line이 area의 한 변과 교차 했더라도 "enter" 로 판단하지 않음
     was_inside = poly.contains(LineString([c_prev, c_prev]))
     is_inside = poly.contains(LineString([c_curr, c_curr]))
     intersects = movement_line.intersects(poly)
-
-    # print(f"was_inside={was_inside}, is_inside={is_inside}, intersects={intersects}")
 
     if not was_inside and is_inside and intersects:
         return 'enter'

@@ -16,7 +16,10 @@ else:
     # 평상시 스크립트 위치 기준
     BASE_DIR = Path(__file__).resolve().parent.parent
 
-MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
+# khd
+MODEL_PATH = (BASE_DIR / "weights" / "last.pt").as_posix()
+
+# MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
 
 
 class YOLODetector:
