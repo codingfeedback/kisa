@@ -1,6 +1,7 @@
 from detection.detection import YOLODetector
 from detection.tracker import ZoneTracker
 from utils.utils import parse_map_file
+from shapely.geometry import Polygon
 import os
 import cv2
 
@@ -87,12 +88,25 @@ class MultiZoneManager:
             color = (0, 255, 0) if area_type == "DetectArea" else (0, 0, 255)
             cv2.polylines(frame, [area.astype(int)], isClosed=True, color=color, thickness=2)
 
+            polygon = Polygon(area)
+            centroid = polygon.centroid
+            mid_x = int(centroid.x)
+            mid_y = int(centroid.y)
+
+            top_y = int(min(area[:, 1]))
+            bottom_y = int(max(area[:, 1]))
+
             # 텍스트 중앙에 배치
             text = f"{area_type}"
             text_size = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.8, 2)[0]
-            text_x = int((area[0][0] + area[2][0] - text_size[0]) / 2)
-            text_y = int((area[0][1] + area[2][1] + text_size[1]) / 2)
-            cv2.putText(frame, text, (text_x, text_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
+            # text_x = int((area[0][0] + area[2][0] - text_size[0]) / 2)
+            # text_y = int((area[0][1] + area[2][1] + text_size[1]) / 2)
+            cv2.putText(frame, text, (mid_x, mid_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
+
+            # 세로선 그리기
+            cv2.line(frame, (mid_x, top_y), (mid_x, bottom_y), color, 2)
+
+
 
         return frame
     

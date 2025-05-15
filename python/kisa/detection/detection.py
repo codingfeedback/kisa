@@ -26,7 +26,7 @@ class YOLODetector:
     def __init__(self, src:str, device:str="cuda"):
         self.stream = YOLO(MODEL_PATH).track(
             source=src, classes=[0,1], imgsz=640,
-            conf=0.5, device=device, persist=True, stream=True,
+            conf=0.25, device=device, persist=True, stream=True,
             verbose=False, tracker="botsort.yaml" 
         )
         self.iterator = iter(self.stream)

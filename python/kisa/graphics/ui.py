@@ -271,25 +271,25 @@ class MainWindow(QMainWindow):
     
         
     # ───────────────────────── 마우스 입력 ─────────────────────────
-    def mousePressEvent(self, ev):
-        # print(f"Mouse Pressed: {ev.pos()}")
-        if not self.editor or not self.video_label.geometry().contains(ev.pos()):
-            return
-        lp = ev.pos() - self.video_label.pos()
-        fp = self.editor.label_to_frame(lp)
-        if fp is None:
-            return
-        if ev.button() == Qt.LeftButton:
-            self.editor.add(fp)
-        elif ev.button() == Qt.RightButton:
-            self.editor.delete(fp)
+    # def mousePressEvent(self, ev):
+    #     # print(f"Mouse Pressed: {ev.pos()}")
+    #     if not self.editor or not self.video_label.geometry().contains(ev.pos()):
+    #         return
+    #     lp = ev.pos() - self.video_label.pos()
+    #     fp = self.editor.label_to_frame(lp)
+    #     if fp is None:
+    #         return
+    #     if ev.button() == Qt.LeftButton:
+    #         self.editor.add(fp)
+    #     elif ev.button() == Qt.RightButton:
+    #         self.editor.delete(fp)
             
-        # 선택된 트래커에만 반영
-        if self.zone_manager and self.edit_idx < len(self.zone_manager.tracks):
-            new_area = self.editor.np_array
-            self.zone_manager.tracks[self.edit_idx].area = new_area
-            self.zone_manager.areas[self.edit_idx] = new_area
-        self._sync_area()
+    #     # 선택된 트래커에만 반영
+    #     if self.zone_manager and self.edit_idx < len(self.zone_manager.tracks):
+    #         new_area = self.editor.np_array
+    #         self.zone_manager.tracks[self.edit_idx].area = new_area
+    #         self.zone_manager.areas[self.edit_idx] = new_area
+    #     self._sync_area()
 
     def _sync_area(self):
         """Editor → Area(np) → Tracker 동기화, 그리고 화면 갱신"""

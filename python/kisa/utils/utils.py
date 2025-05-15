@@ -94,22 +94,30 @@ def parse_map_file(map_file):
     return areas, area_types
 
 # IOU 방식
-def calculate_intersection_ratio(bbox, polygon):
-    # 바운딩 박스를 폴리곤으로 변환
+def calculate_intersection_ratio(bbox, polygon_points):
+    # bbox: [x1, y1, x2, y2]
+    # polygon_points: np.array([[x, y], ...]) 또는 list of [x, y]
+    
+    # 바운딩 박스를 Polygon으로 변환
     x1, y1, x2, y2 = bbox
-    bbox_polygon = np.array([[x1, y1], [x2, y1], [x2, y2], [x1, y2]])
+    bbox_poly = Polygon([
+        (x1, y1),
+        (x2, y1),
+        (x2, y2),
+        (x1, y2)
+    ])
     
-    # 두 폴리곤의 교차 영역(Intersection) 계산
-    intersection_polygon = cv2.intersectConvexConvex(bbox_polygon, polygon)[1]
+    # polygon_points를 Polygon으로 변환
+    area_poly = Polygon(polygon_points)
     
-    if intersection_polygon is None:
+    # 교차 영역 계산
+    intersection = bbox_poly.intersection(area_poly)
+    intersection_area = intersection.area
+    
+    # bbox 면적 계산
+    bbox_area = bbox_poly.area
+    if bbox_area == 0:
         return 0.0
-    
-    # 교차 면적 계산
-    intersection_area = cv2.contourArea(intersection_polygon)
-    
-    # 바운딩 박스 면적
-    bbox_area = (x2 - x1) * (y2 - y1)
     
     # 겹치는 비율 계산 (바운딩 박스 대비)
     return intersection_area / bbox_area
@@ -154,3 +162,30 @@ def determine_bbox_movement_with_crossing(area, bbox_prev, bbox_curr):
     elif was_inside and not is_inside and intersects:
         return 'exit'
     return None
+
+# area 중간 세로선에 cross됐는지 안됐는지 찾기
+def except_situation_func(area, bbox_prev, bbox_curr):
+    def center(bbox):
+        x1, y1, x2, y2 = bbox
+        return ((x1 + x2) / 2, (y1 + y2) / 2)
+    
+    c_prev = center(bbox_prev)
+    c_curr = center(bbox_curr)
+
+    polygon = Polygon(area)
+    centroid = polygon.centroid
+    mid_x = int(centroid.x)
+    mid_y = int(centroid.y)
+
+    top_y = int(min(area[:, 1]))
+    bottom_y = int(max(area[:, 1]))
+
+    line = [(mid_x, top_y), (mid_x, bottom_y)]
+    vertical_line = LineString(line)
+
+    movement_line = LineString([c_prev, c_curr])
+
+    if movement_line.intersects(vertical_line):
+        return True
+    else:
+        return False
