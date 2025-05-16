@@ -8,8 +8,6 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from utils.sa_writer import save_sa_xml
-from detection.tracker import ZoneTracker
-from detection.detection import YOLODetector
 from detection.multizone import MultiZoneManager
 from controller.editor import Editor    
 

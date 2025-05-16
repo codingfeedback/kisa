@@ -1,5 +1,5 @@
 from detection.detection import YOLODetector
-from detection.tracker import ZoneTracker
+from detection.kisa_algo import KISA_ALGO
 from utils.utils import parse_map_file
 from shapely.geometry import Polygon
 import os
@@ -61,7 +61,7 @@ class MultiZoneManager:
             # return
         
         for area, area_type in zip(self.areas, self.area_types):
-            self.tracks.append(ZoneTracker(self.alert_cb, area, area_type, self.parent_start_time))
+            self.tracks.append(KISA_ALGO(self.alert_cb, area, area_type, self.parent_start_time))
 
     def update(self):
         if not hasattr(self, "detector"):
@@ -113,6 +113,6 @@ class MultiZoneManager:
         self.areas = areas
         self.area_types = area_types
         self.tracks = [
-            ZoneTracker(alert_cb, area, typ, self.parent_start_time)
+            KISA_ALGO(alert_cb, area, typ, self.parent_start_time)
             for area, typ in zip(areas, area_types)
         ]

@@ -6,7 +6,7 @@ from utils.utils import calculate_intersection_ratio, determine_bbox_movement_wi
 
 LOITER_THRESHOLD = 10.0 # 10초 이상 체류 → 배회
 
-class ZoneTracker:
+class KISA_ALGO:
     def __init__(self, alert_cb, area_poly, area_type, parent_start_time):
         # self.start_time = time.time()
         self.start_time = parent_start_time
