@@ -20,20 +20,32 @@ else:
 MODEL_PATH = (BASE_DIR / "weights" / "last.pt").as_posix()
 
 # MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
-
+from detection.sometracker import OCSORTTracker
+import numpy as np
 
 class YOLODetector:
     def __init__(self, device:str="cuda"):
         self.model = YOLO(MODEL_PATH)
         self.device = device
-        self.tracker = "botsort.yaml"
+        self.tracker = OCSORTTracker()
 
     def process_frame(self, frame):
         
-        results = self.model.track(
+        results = self.model.predict(
             source=frame, classes=[0], imgsz=640,
-            conf=0.25, device=self.device, persist=True, stream=False,
-            verbose=False, tracker=self.tracker
+            conf=0.25, device=self.device, stream=False, verbose=False
         )
+        result = next(iter(results))
+        if len(result.boxes) == 0:
+            return []
+        
+        bboxes = result.boxes.xyxy.cpu().numpy()  # (N, 4)
+        scores = result.boxes.conf.cpu().numpy()  # (N,)
+        classes = result.boxes.cls.cpu().numpy()  # (N,)
 
-        return next(iter(results))
+        dets = np.concatenate([bboxes, scores[:, None]], axis=1)  # (N, 5)
+        img_info = frame.shape[:2]  # (height, width)
+        img_size = frame.shape[:2]  # (height, width)
+
+        tracks = self.tracker.update(dets, classes, img_info, img_size)
+        return tracks  # [{bbox, track_id, score, class}, ...]

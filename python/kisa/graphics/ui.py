@@ -475,13 +475,15 @@ class MainWindow(QMainWindow):
         
         
     def _draw_person(self, f, box):
-        if not hasattr(box, 'id') or box.id is None:
+        if box["track_id"] is None:
+            # print("if not hasattr(box, 'id') or box.id is None")
             return
-        pid = int(box.id)
+        pid = int(box["track_id"])
 
         # --- 메인 트래커가 없으면 종료 ---
         main_trk = self.zone_manager.tracks[0] if self.zone_manager.tracks else None
         if not main_trk:
+            # print("if not main_trk:")
             return
 
         # --- id_map 동기화 ---
@@ -490,7 +492,10 @@ class MainWindow(QMainWindow):
         disp_id = main_trk.id_map[pid]
 
         # --- 박스 위치 계산 ---
-        x1, y1, x2, y2 = map(int, box.xyxy.cpu().numpy()[0])
+        # YOLO 형태
+        # x1, y1, x2, y2 = map(int, box.xyxy.cpu().numpy()[0])
+        # YOLO안씀
+        x1, y1, x2, y2 = box["bbox"]
         cx, cy = (x1 + x2) // 2, y2
         
         in_area = (

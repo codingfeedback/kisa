@@ -37,10 +37,8 @@ class KISA_ALGO:
         self.last_boxes = yolo_res
         # 1) 현재 프레임 사람(box)마다 처리
         for b in yolo_res:
-            if int(b.cls) != 0 or b.id is None:
-                continue
-            pid = int(b.id)
-            x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
+            x1, y1, x2, y2 = map(int, b['bbox'])
+            pid = int(b['track_id'])
             bbox_polygon = [x1, y1, x2, y2]
 
             center_cx, center_cy = (x1 + x2) // 2, (y1 + y2) // 2
