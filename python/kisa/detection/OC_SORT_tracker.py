@@ -28,7 +28,7 @@ class OCSORTTracker:
             x1, y1, x2, y2, track_id = trk
             cls = 0  # 단일 클래스라면 0, 여러 클래스면 매칭 필요
             results.append({
-                "bbox": [int(x1), int(y1), int(x2), int(y2)],
+                "bbox": [float(x1), float(y1), float(x2), float(y2)],
                 "track_id": int(track_id),
                 "class": int(cls)
             })

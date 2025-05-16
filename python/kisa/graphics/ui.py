@@ -495,7 +495,7 @@ class MainWindow(QMainWindow):
         # YOLO 형태
         # x1, y1, x2, y2 = map(int, box.xyxy.cpu().numpy()[0])
         # YOLO안씀
-        x1, y1, x2, y2 = box["bbox"]
+        x1, y1, x2, y2 = map(int, (box["bbox"]))
         cx, cy = (x1 + x2) // 2, y2
         
         in_area = (
@@ -566,6 +566,37 @@ class MainWindow(QMainWindow):
         # Quit
         if key in (Qt.Key_Escape, Qt.Key_Q):
             self.close()
+            return
+        
+        # --- 프레임 점프 기능 추가 ---
+        # 100프레임 단위 점프
+        jump_frames = 100
+        if hasattr(self.zone_manager, 'fps') and self.zone_manager.fps:
+            jump_frames = int(self.zone_manager.fps * 5)
+
+        # 'A'키: 100프레임 이전으로 이동
+        if key == Qt.Key_A:
+            if hasattr(self.zone_manager, 'cap') and self.zone_manager.cap:
+                # 현재 프레임 위치
+                cur_frame = int(self.zone_manager.cap.get(cv2.CAP_PROP_POS_FRAMES))
+                new_frame = max(0, cur_frame - jump_frames)
+                self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
+                self.frame_count = new_frame
+                self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
+                # 다음 프레임 강제 갱신
+                self._next_frame()
+            return
+
+        # 'D'키: 100프레임 이후로 이동
+        if key == Qt.Key_D:
+            if hasattr(self.zone_manager, 'cap') and self.zone_manager.cap:
+                total_frames = int(self.zone_manager.cap.get(cv2.CAP_PROP_FRAME_COUNT))
+                cur_frame = int(self.zone_manager.cap.get(cv2.CAP_PROP_POS_FRAMES))
+                new_frame = min(total_frames - 1, cur_frame + jump_frames)
+                self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
+                self.frame_count = new_frame
+                self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
+                self._next_frame()
             return
 
         # Pause shortcut key  (S 키)

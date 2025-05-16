@@ -20,7 +20,7 @@ else:
 MODEL_PATH = (BASE_DIR / "weights" / "last.pt").as_posix()
 
 # MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
-from detection.sometracker import OCSORTTracker
+from detection.OC_SORT_tracker import OCSORTTracker
 import numpy as np
 
 class YOLODetector:
