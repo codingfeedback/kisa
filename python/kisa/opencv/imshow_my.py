@@ -1,6 +1,6 @@
 import cv2
 from detection.detection import YOLODetector
-from detection.tracker import ZoneTracker
+from detection.kisa_algo import KISA_ALGO
 from utils.utils import parse_map_file
 import numpy as np
 import os
@@ -43,10 +43,10 @@ def imshow_with_detection(src, device="cuda"):
     for area, area_type in zip(areas, area_types):
         if area_type == "Intrusion":
             intrusion_area = area
-            tracker = ZoneTracker(alert_cb, intrusion_area, area_type)
+            tracker = KISA_ALGO(alert_cb, intrusion_area, area_type)
         elif area_type == "Loitering":
             loitering_area = area
-            tracker = ZoneTracker(alert_cb, loitering_area, area_type)
+            tracker = KISA_ALGO(alert_cb, loitering_area, area_type)
 
     frame_idx = 0
     

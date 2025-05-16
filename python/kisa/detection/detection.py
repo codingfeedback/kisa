@@ -23,16 +23,17 @@ MODEL_PATH = (BASE_DIR / "weights" / "last.pt").as_posix()
 
 
 class YOLODetector:
-    def __init__(self, src:str, device:str="cuda"):
-        self.stream = YOLO(MODEL_PATH).track(
-            source=src, classes=[0,1], imgsz=640,
-            conf=0.25, device=device, persist=True, stream=True,
-            verbose=False, tracker="botsort.yaml" 
+    def __init__(self, device:str="cuda"):
+        self.model = YOLO(MODEL_PATH)
+        self.device = device
+        self.tracker = "botsort.yaml"
+
+    def process_frame(self, frame):
+        
+        results = self.model.track(
+            source=frame, classes=[0], imgsz=640,
+            conf=0.25, device=self.device, persist=True, stream=False,
+            verbose=False, tracker=self.tracker
         )
-        self.iterator = iter(self.stream)
 
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        return next(self.iterator)          # ultralytics.engine.results.Results
+        return next(iter(results))

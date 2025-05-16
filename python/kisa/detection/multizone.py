@@ -20,6 +20,7 @@ class MultiZoneManager:
         self.frame_height = None
         self.parent_start_time = parent_start_time or 0
         self.map_file = map_file
+        self.detector = YOLODetector(self.device)  # YOLODetector 초기화
         self._load()
 
     def _load(self):
@@ -29,7 +30,6 @@ class MultiZoneManager:
             self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 25
             self.frame_width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
             self.frame_height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
-            self.cap.release()
         except Exception as e:
             print(f"[ERROR] Failed to open video source: {self.src}")
             print(e)
@@ -51,8 +51,6 @@ class MultiZoneManager:
             print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
             # return
 
-        self.detector = YOLODetector(self.src, self.device) 
-
         if not self.areas or not self.area_types:
             print("[ERROR] No ROI loaded.")
             if self.map_file is not None:
@@ -69,19 +67,19 @@ class MultiZoneManager:
         if not hasattr(self, "detector"):
             return None, True  
         
-        try:
-            result = next(self.detector)
-            # print(f"[Frame {self.frame_idx}] try detection { result }")
-        except StopIteration:
+        ret, frame = self.cap.read()
+        if not ret:
             print(f"[Frame {self.frame_idx}] No more frames to process.")
             return None, True
+        
+        result = self.detector.process_frame(frame)
 
         for trk in self.tracks:
             trk.update(result.boxes, frame_idx=self.frame_idx, fps=self.fps)
         # cv2.imshow("frame", result.orig_img)
         # cv2.waitKey(1)
         self.frame_idx += 1
-        return result.orig_img, False
+        return frame, False
 
     def draw_rois(self, frame):
         for area, area_type in zip(self.areas, self.area_types):
