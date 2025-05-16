@@ -313,11 +313,15 @@ class MainWindow(QMainWindow):
 
         cur_frame = self.frame_count
         elapsed   = time.time() - self.start_time
-        hh, mm = divmod(int(elapsed), 3600)
+        hh, mm = divmod(int(timestamp), 3600)
         mm, ss = divmod(mm, 60)
-        ts_str = f"{hh:02}:{mm:02}:{ss:02}"          # ex) 00:03:17 format
+        ts_str = f"{hh:02}:{mm:02}:{ss:02}"  # ex) 00:03:17 format
 
-        # log msg
+        # 로그 메시지
+        msg_plain = f"[ALERT] {event_type}: P{person_id} entered!"
+        cur_frame = self.frame_count
+
+        # 동영상 시간 기준으로 로그 남기기
         full_msg = f"[{ts_str} | F{cur_frame:,}] {msg_plain}"
 
         # console + OSDㄴ
@@ -347,7 +351,7 @@ class MainWindow(QMainWindow):
         if done:
             self._timer.stop()
             self._save_events()
-            
+            # 
             self._load_video(self.video_src)
             self.next_rtsp_idx()
             # return
@@ -582,7 +586,7 @@ class MainWindow(QMainWindow):
                 new_frame = max(0, cur_frame - jump_frames)
                 self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
                 self.frame_count = new_frame
-                self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
+                # self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
                 # 다음 프레임 강제 갱신
                 self._next_frame()
             return
@@ -595,7 +599,7 @@ class MainWindow(QMainWindow):
                 new_frame = min(total_frames - 1, cur_frame + jump_frames)
                 self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
                 self.frame_count = new_frame
-                self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
+                # self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
                 self._next_frame()
             return
 
