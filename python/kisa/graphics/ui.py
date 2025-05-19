@@ -556,6 +556,17 @@ class MainWindow(QMainWindow):
     def keyPressEvent(self, e: QKeyEvent):
         key = e.key()
         
+        # Spacebar: Pause/Play toggle
+        if key == Qt.Key_P:
+            self.paused = not self.paused
+            if self.paused:
+                self._timer.stop()
+                self.warning_text = "⏸  PAUSED  (press SPACE to resume)"
+            else:
+                self._timer.start()
+                self.warning_text = ""
+            return
+
         # Area choice (1, 2, 3)
         if key in (Qt.Key_1, Qt.Key_2, Qt.Key_3):
             self.edit_idx = key - Qt.Key_1

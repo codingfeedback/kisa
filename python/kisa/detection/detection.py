@@ -21,7 +21,6 @@ MODEL_PATH = (BASE_DIR / "weights" / "last.pt").as_posix()
 
 # MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
 from detection.OC_SORT_tracker import OCSORTTracker
-# from detection.OC_SORT_tracker import DeepSortTracker
 import numpy as np
 
 class YOLODetector:
@@ -29,6 +28,7 @@ class YOLODetector:
         self.model = YOLO(MODEL_PATH)
         self.device = device
         self.tracker = OCSORTTracker()
+        # self.tracker = DEEPSORTTracker()
 
     def process_frame(self, frame):
         
@@ -47,6 +47,8 @@ class YOLODetector:
         dets = np.concatenate([bboxes, scores[:, None]], axis=1)  # (N, 5)
         img_info = frame.shape[:2]  # (height, width)
         img_size = frame.shape[:2]  # (height, width)
+        
+        # OC_SORT
+        tracks = self.tracker.update(dets, img_info, img_size)
 
-        tracks = self.tracker.update(dets, classes, img_info, img_size)
         return tracks  # [{bbox, track_id, score, class}, ...]

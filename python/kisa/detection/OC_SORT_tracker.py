@@ -11,7 +11,7 @@ class OCSORTTracker:
         self.tracker = OCSort(det_thresh, max_age=60, min_hits=3, 
         iou_threshold=0.3, delta_t=3, asso_func="ciou", inertia=0.4, use_byte=True)
 
-    def update(self, detections, classes=None, img_info=None, img_size=None):
+    def update(self, detections, img_info=None, img_size=None):
         """
         detections: (N, 5) numpy array [x1, y1, x2, y2, score]
         classes: (N,) numpy array (int)
