@@ -2,6 +2,7 @@
 from ultralytics import YOLO
 from pathlib import Path
 import sys
+from opencv.process_frame import preprocess_frame
 # MODEL_PATH = "./weights/person_face_yolo11m.pt"
 # MODEL_PATH = (Path(__file__).resolve().parent / "weights" / "person_face_yolo11m.pt").as_posix()
 # MODEL_PATH = (MAIN_DIR / "weights" / "kisa_person_coco_bdd_llv_robo_full_yolov11m_epoch82.pt").as_posix()
@@ -31,11 +32,12 @@ class YOLODetector:
         # self.tracker = DEEPSORTTracker()
 
     def process_frame(self, frame):
-        
+
         results = self.model.predict(
-            source=frame, classes=[0], imgsz=640,
+            source=preprocess_frame(frame), classes=[0], imgsz=640,
             conf=0.25, device=self.device, stream=False, verbose=False
         )
+
         result = next(iter(results))
         if len(result.boxes) == 0:
             return []

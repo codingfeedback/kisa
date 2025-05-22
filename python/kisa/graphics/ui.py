@@ -33,6 +33,10 @@ class MainWindow(QMainWindow):
         self.current_rtsp_idx = None
         self.edit_idx = 0
         
+        # 동영상 폴더 목록 관련
+        self.video_list = []
+        self.video_list_idx = 0
+
         # ----------------------------------
         self.frame_w = None
         self.frame_h = None
@@ -59,7 +63,13 @@ class MainWindow(QMainWindow):
                 MAP_DIR:   os.path.expanduser("~/.aicam_last_map_dir.txt")
             }
         
-    
+    def set_video_list(self, video_files):
+        """동영상 목록 설정"""
+        self.video_list = video_files
+        self.current_video_idx = 0
+        if self.video_list:
+            self._load_video(self.video_list[0])
+
     def _load_video(self, video_path: str):
         print(f"video load {video_path}")
         
@@ -67,7 +77,9 @@ class MainWindow(QMainWindow):
         self.start_time = time.time()
         self.video_src = video_path
         # VLC HTTP 스트리밍일 경우 사전 확인
-        
+
+        # 이벤트 초기화
+        self.events = []
 
         # 실제 영상 분석 시작
         
@@ -351,8 +363,17 @@ class MainWindow(QMainWindow):
         if done:
             self._timer.stop()
             self._save_events()
-            # 
-            self._load_video(self.video_src)
+            # 동영상 폴더 목록 관련
+            # 다음 동영상으로 자동 전환
+            if self.video_list:
+                self.current_video_idx += 1
+                if self.current_video_idx >= len(self.video_list):
+                    self.current_video_idx = 0  # 목록 끝에 도달하면 처음으로
+                self._load_video(self.video_list[self.current_video_idx])
+            else:
+                self._load_video(self.video_src)
+            ##
+            # self._load_video(self.video_src)
             self.next_rtsp_idx()
             # return
         else :
@@ -460,14 +481,15 @@ class MainWindow(QMainWindow):
         
         
         #######
-        os.makedirs("output", exist_ok=True)
+        output_dir = "output_after_preprocess"
+        os.makedirs(output_dir, exist_ok=True)
         xml_fname = f"{self.src_name}_sa.xml"
         try:
             xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
         except Exception as e:
             print(f"Error: {e}")
             xml_fname = f"{self.src_name}_sa.xml"
-        sa_path = os.path.join("output", xml_fname)
+        sa_path = os.path.join(output_dir, xml_fname)
         print(f"######## SA EVNETS={sa_events}")
         save_sa_xml(self.video_src, sa_events, sa_path)
         print(f"✔ SA 생성 완료: {sa_path}")
