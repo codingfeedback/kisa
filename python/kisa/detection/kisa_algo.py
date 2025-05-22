@@ -67,9 +67,9 @@ class KISA_ALGO:
             # 이유 : intrusion영역이 가끔 매우 좁게 나오는경우가 있어서 0.95값을 충족하지 못할때가 있음.
             # 결과 : 아예 값을 낮춰버리고 GT파일보다 일찍 울리게끔 한 다음 start_time에 4초 더해서 값 최대한 맞추기
             if self.area_type == "Loitering":
-                is_area_approach = 0.90 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
+                is_area_approach = 0.95 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
             elif self.area_type == "Intrusion":
-                is_area_approach = 0.85 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
+                is_area_approach = 0.95 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
             
             # --- 배회(Loitering) 진입 | 이탈 ---
             if self.area_type == "Loitering":
