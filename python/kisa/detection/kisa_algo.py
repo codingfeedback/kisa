@@ -103,7 +103,7 @@ class KISA_ALGO:
                     # 2. 알람이 아직 안 울렸고, 체류 시간이 기준을 넘으면 알람
                     # 알람 한번 울리면 더이상 이 if문 실행 안되게 ㄱ
                     if not latest_state.get("loiter_sent", False) and dwell >= LOITER_THRESHOLD:
-                        self.alert("LOITERING", self.id_map[latest_pid], now + 2.0)
+                        self.alert("LOITERING", self.id_map[latest_pid], now)
                         latest_state["loiter_sent"] = True
             
             # --- 침입(Intrusion) 진입 | 이탈 ---
@@ -126,7 +126,7 @@ class KISA_ALGO:
                     if not S["inside"]:
                         S["inside"] = True
                         S["enter_t"] = now
-                        self.alert("INTRUSION", self.id_map[pid], now + 4.0)
+                        self.alert("INTRUSION", self.id_map[pid], now)
                         S["intrusion_sent"] = True
 
                 # 예외상황 catch
