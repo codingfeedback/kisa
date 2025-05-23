@@ -63,6 +63,7 @@ def process_video(video_path, gt_path, output_dir="output"):
     for e in events:
         print(f"📍 SA 기록 → id={e['id']} start={e['start_time_sec']} duration={e['duration_sec']}")
 
+    # 이벤트 없을때 0초라도 생성하는거 여기서 수정해야함 기억해
     if events:
         for e in events:
             e["class"] = scenario

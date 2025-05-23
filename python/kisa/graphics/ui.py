@@ -88,6 +88,8 @@ class MainWindow(QMainWindow):
         else:
             self.zone_manager = MultiZoneManager(video_path, self.device, self._alert, self.start_time)
         
+        self.next_rtsp_idx()
+
         if self.zone_manager.frame_width and self.zone_manager.frame_height:
             self.frame_w = int(self.zone_manager.frame_width)
             self.frame_h = int(self.zone_manager.frame_height)
@@ -374,7 +376,7 @@ class MainWindow(QMainWindow):
                 self._load_video(self.video_src)
             ##
             # self._load_video(self.video_src)
-            self.next_rtsp_idx()
+            # self.next_rtsp_idx()
             # return
         else :
             if self.trk and self.trk.area is not None and self.trk.area.shape[0] >= 2:
@@ -444,12 +446,18 @@ class MainWindow(QMainWindow):
             return
         """SA 파일 저장"""
         print(f"SA 생성 시작... self.video_src={self.video_src}, self.events={self.events}")
-        if not self.events:
-            print("⚠ 이벤트 없음 → SA 생성 생략")
-            return
+        # 여기서 수정해야됨
 
         sa_events = []
         event_map = {}  # pid → (start_time, class_name)
+        
+        if not self.events:
+            print("⚠ 이벤트 없음 → SA 강제 생성")
+            sa_events.append({
+                    "class": "NONE",
+                    "start_time_sec": 0,
+                    "duration_sec": 0
+                })      
 
         for event in self.events:
             pid = event["pid"]
@@ -481,7 +489,7 @@ class MainWindow(QMainWindow):
         
         
         #######
-        output_dir = "output_after_preprocess"
+        output_dir = "output"
         os.makedirs(output_dir, exist_ok=True)
         xml_fname = f"{self.src_name}_sa.xml"
         try:
