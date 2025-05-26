@@ -18,7 +18,7 @@ else:
     BASE_DIR = Path(__file__).resolve().parent.parent
 
 # khd
-MODEL_PATH = (BASE_DIR / "weights" / "last.pt").as_posix()
+MODEL_PATH = (BASE_DIR / "weights" / "250526_last.pt").as_posix()
 
 # MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
 from detection.OC_SORT_tracker import OCSORTTracker

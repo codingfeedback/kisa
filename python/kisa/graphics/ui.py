@@ -513,6 +513,7 @@ class MainWindow(QMainWindow):
             # print("if not hasattr(box, 'id') or box.id is None")
             return
         pid = int(box["track_id"])
+        box_confidence = float(box["confidence"])
 
         # --- 메인 트래커가 없으면 종료 ---
         main_trk = self.zone_manager.tracks[0] if self.zone_manager.tracks else None
@@ -564,6 +565,8 @@ class MainWindow(QMainWindow):
         else:
             cv2.putText(f, f"P{disp_id}", (x1, y1 - 10),
                         FONT, 0.8, clr, 2, LINE_AA)
+            cv2.putText(f, f"{box_confidence}", (x1 + 35, y1 - 10),
+                        FONT, 0.5, clr, 1, LINE_AA)
 
     def _boxed_text(self, f, text, tl, br, clr):
         lines=text.split("\n"); pad=4

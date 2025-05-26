@@ -27,9 +27,12 @@ class OCSORTTracker:
         for trk in tracks:
             x1, y1, x2, y2, track_id = trk
             cls = 0  # 단일 클래스라면 0, 여러 클래스면 매칭 필요
+            confidence = detections[0][4]
+            print(f"confidence : {confidence}")
             results.append({
                 "bbox": [float(x1), float(y1), float(x2), float(y2)],
                 "track_id": int(track_id),
-                "class": int(cls)
+                "class": int(cls),
+                "confidence" : round(float(confidence),2)
             })
         return results
