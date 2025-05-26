@@ -18,7 +18,7 @@ else:
     BASE_DIR = Path(__file__).resolve().parent.parent
 
 # khd
-MODEL_PATH = (BASE_DIR / "weights" / "250526_last.pt").as_posix()
+MODEL_PATH = (BASE_DIR / "weights" / "yolo11l.pt").as_posix()
 
 # MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
 from detection.OC_SORT_tracker import OCSORTTracker
@@ -34,7 +34,7 @@ class YOLODetector:
     def process_frame(self, frame):
 
         results = self.model.predict(
-            source=preprocess_frame(frame), classes=[0], imgsz=640,
+            source=preprocess_frame(frame), classes=0, imgsz=640,
             conf=0.25, device=self.device, stream=False, verbose=False
         )
 
