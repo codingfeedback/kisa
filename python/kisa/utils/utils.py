@@ -4,7 +4,7 @@ import numpy as np
 import time
 import os
 import xml.etree.ElementTree as ET
-from shapely.geometry import Polygon, LineString
+from shapely.geometry import Polygon, LineString, Point
 
 # ─── CONFIG ────────────────────────────────
 AREA1_FLOOR_CLR = (102, 0, 255)
@@ -153,14 +153,16 @@ def determine_bbox_movement_with_crossing(area, bbox_prev, bbox_curr):
     # movement_line이 area의 한 변과 교차했다면 "enter" 로 판단
     # 반대로 "이전" bbox의 줌심점이 area에 포함된 상태에서 "현재" bbox의 중심점이 area에 포함이 안돼있는 상태라면
     # movement_line이 area의 한 변과 교차 했더라도 "enter" 로 판단하지 않음
-    was_inside = poly.contains(LineString([c_prev, c_prev]))
-    is_inside = poly.contains(LineString([c_curr, c_curr]))
-    intersects = movement_line.intersects(poly)
+    was_inside = poly.contains(Point(c_prev))
+    is_inside = poly.contains(Point(c_curr))
+    intersects = movement_line.crosses(poly.boundary)
 
     if not was_inside and is_inside and intersects:
+        print(f"enter line : {movement_line}")
         return 'enter'
     elif was_inside and not is_inside and intersects:
-        return 'exit'
+        print(f"exit line : {movement_line}")
+        return 'exit', movement_line
     return None
 
 # area 중간 세로선에 cross됐는지 안됐는지 찾기
