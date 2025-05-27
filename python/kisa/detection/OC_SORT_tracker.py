@@ -1,4 +1,5 @@
 import numpy as np
+import cv2
 
 import sys
 import os
@@ -8,8 +9,8 @@ from tracker.OC_SORT.trackers.ocsort_tracker.ocsort import OCSort
 
 class OCSORTTracker:
     def __init__(self, det_thresh=0.3):
-        self.tracker = OCSort(det_thresh, max_age=15, min_hits=3, 
-        iou_threshold=0.1, delta_t=3, asso_func="iou", inertia=0.5, use_byte=True)
+        self.tracker = OCSort(det_thresh, max_age=60, min_hits=3, 
+        iou_threshold=0.3, delta_t=3, asso_func="ciou", inertia=0.4, use_byte=True)
         self.state = {}  # 각 track_id의 상태를 저장할 딕셔너리
         self.ID_MATCH_DISTANCE = 50  # ID 매칭을 위한 최대 거리 (픽셀 단위)
 
