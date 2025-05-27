@@ -41,6 +41,7 @@ class YOLODetector:
 
         result = next(iter(results))
         if len(result.boxes) == 0:
+            self.display_yolo_results(frame, [], [], [])
             return []
         
         bboxes = result.boxes.xyxy.cpu().numpy()  # (N, 4)
