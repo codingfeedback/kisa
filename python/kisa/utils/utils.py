@@ -155,15 +155,14 @@ def determine_bbox_movement_with_crossing(area, bbox_prev, bbox_curr):
     # movement_line이 area의 한 변과 교차 했더라도 "enter" 로 판단하지 않음
     was_inside = poly.contains(Point(c_prev))
     is_inside = poly.contains(Point(c_curr))
-    intersects = movement_line.crosses(poly.boundary)
+    intersects = movement_line.intersects(poly)
 
     if not was_inside and is_inside and intersects:
-        print(f"enter line : {movement_line}")
         return 'enter'
     elif was_inside and not is_inside and intersects:
-        print(f"exit line : {movement_line}")
-        return 'exit', movement_line
+        return 'exit'
     return None
+
 
 # area 중간 세로선에 cross됐는지 안됐는지 찾기
 def except_situation_func(area, bbox_prev, bbox_curr):
