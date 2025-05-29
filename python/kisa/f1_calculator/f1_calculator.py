@@ -1,3 +1,5 @@
+import xml.etree.ElementTree as ET
+
 
 def compute_f1(match_result):
     tp = len(match_result["tp"])
@@ -16,3 +18,41 @@ def compute_f1(match_result):
         "recall": recall,
         "f1_score": f1
     }
+
+
+def parse_gt_file(path):
+    tree = ET.parse(path)
+    root = tree.getroot()
+    events = []
+
+    for alarm in root.findall(".//Alarm"):
+        label = alarm.findtext("AlarmDescription", default="Unknown")
+        start_time = alarm.findtext("StartTime", default="00:00:00")
+        h, m, s = map(int, start_time.split(":"))
+        start_time_sec = h * 3600 + m * 60 + s
+
+        events.append({
+            "class": label,
+            "start_time_sec": start_time_sec
+        })
+
+    return events
+
+
+def parse_sa_file(path):
+    tree = ET.parse(path)
+    root = tree.getroot()
+    events = []
+
+    for alarm in root.findall(".//Alarm"):
+        label = alarm.findtext("AlarmDescription", default="Unknown")
+        start_time = alarm.findtext("StartTime", default="00:00:00")
+        h, m, s = map(int, start_time.split(":"))
+        start_time_sec = h * 3600 + m * 60 + s
+
+        events.append({
+            "class": label,
+            "start_time_sec": start_time_sec
+        })
+
+    return events

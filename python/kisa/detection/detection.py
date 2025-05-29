@@ -4,12 +4,7 @@ from pathlib import Path
 import sys
 import cv2
 from opencv.process_frame import preprocess_frame
-# MODEL_PATH = "./weights/person_face_yolo11m.pt"
-# MODEL_PATH = (Path(__file__).resolve().parent / "weights" / "person_face_yolo11m.pt").as_posix()
-# MODEL_PATH = (MAIN_DIR / "weights" / "kisa_person_coco_bdd_llv_robo_full_yolov11m_epoch82.pt").as_posix()
 
-# MAIN_DIR = Path(__file__).resolve().parent.parent  # ../ (kisa/)
-# MODEL_PATH = (MAIN_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
 # frozen 체크
 if getattr(sys, 'frozen', False):
     # onefile 모드로 묶였을 때 압축 해제된 경로
@@ -18,22 +13,28 @@ else:
     # 평상시 스크립트 위치 기준
     BASE_DIR = Path(__file__).resolve().parent.parent
 
-# khd
-MODEL_PATH = (BASE_DIR / "weights" / "250526_last.pt").as_posix()
 
-# MODEL_PATH = (BASE_DIR / "weights" / "yolov11_all_data_without_aug_150_epochs.pt").as_posix()
 from detection.OC_SORT_tracker import OCSORTTracker
 import numpy as np
 
 class YOLODetector:
-    def __init__(self, device:str="cuda"):
-        self.model = YOLO(MODEL_PATH)
+    def __init__(self, device:str="cuda", model_path: str = None):
+        if model_path is None:
+            BASE_DIR = Path(__file__).resolve().parent.parent
+            model_path = (BASE_DIR / "weights" / "250526_last.pt").as_posix()
         self.device = device
+        self.model_path = model_path
+        self.model = YOLO(model_path)
         self.tracker = OCSORTTracker()
         # self.tracker = DEEPSORTTracker()
+        print(f"[YOLODetector] 현재 로드된 모델: {self.model_path}")
+        
+    def load_model(self, model_path):
+        self.model_path = model_path
+        self.model = YOLO(model_path)
+        print(f"[YOLODetector] 모델이 변경됨 → {self.model_path}")
 
     def process_frame(self, frame):
-
         results = self.model.predict(
             source=preprocess_frame(frame), classes=0, imgsz=640,
             conf=0.25, device=self.device, stream=False, verbose=False

@@ -28,7 +28,6 @@ class OCSORTTracker:
         
         return best_match
 
-
     def update(self, detections, img_info=None, img_size=None):
         """
         detections: (N, 5) numpy array [x1, y1, x2, y2, score]

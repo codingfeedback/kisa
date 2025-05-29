@@ -143,6 +143,7 @@ visualizations
 results/
 error_log.txt
 dance_detections/
+*.xml
 
 
 # IDE

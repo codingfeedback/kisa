@@ -3,6 +3,7 @@ import argparse, sys, os
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from PySide6.QtWidgets import QApplication
+# from graphics.ui import MainWindow
 from graphics.ui import MainWindow
 
 RTSP_URL = "rtsp://admin:admin%233333@192.168.1.1:554/Streaming/Channels/102"

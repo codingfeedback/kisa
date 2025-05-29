@@ -168,6 +168,8 @@ def determine_bbox_movement_with_crossing(area, bbox_prev, bbox_curr):
 # area 중간 세로선에 cross됐는지 안됐는지 찾기
 def except_situation_func(area, bbox_prev, bbox_curr):
     def center(bbox):
+        if bbox is None:
+            return None
         x1, y1, x2, y2 = bbox
         return ((x1 + x2) / 2, (y1 + y2) / 2)
     

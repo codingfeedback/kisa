@@ -20,7 +20,7 @@ class MultiZoneManager:
         self.frame_height = None
         self.parent_start_time = parent_start_time or 0
         self.map_file = map_file
-        self.detector = YOLODetector(self.device)  # YOLODetector 초기화
+        self.detector = YOLODetector(device=self.device)  # YOLODetector 초기화
         self._load()
 
     def _load(self):
@@ -39,26 +39,6 @@ class MultiZoneManager:
         base_path = os.path.splitext(self.src)[0]
         map_path = base_path + ".map"
         xml_path = base_path + ".xml"
-
-        # .map → .xml 순으로 시도
-        if os.path.exists(map_path):
-            self.areas, self.area_types = parse_map_file(map_path)
-            print(f"✅ ROI loaded from .map: {map_path}")
-        elif os.path.exists(xml_path):
-            self.areas, self.area_types = parse_map_file(xml_path)
-            print(f"✅ ROI loaded from .xml: {xml_path}")
-        else:
-            print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
-            # return
-
-        if not self.areas or not self.area_types:
-            print("[ERROR] No ROI loaded.")
-            if self.map_file is not None:
-                print(f"Loading ROI from specified map file: {self.map_file}")
-                self.areas, self.area_types = parse_map_file(self.map_file)
-                if not self.areas or not self.area_types:
-                    print(f"[ERROR] No ROI loaded from {self.map_file}")
-            # return
         
         for area, area_type in zip(self.areas, self.area_types):
             self.tracks.append(KISA_ALGO(self.alert_cb, area, area_type, self.parent_start_time))
@@ -101,11 +81,10 @@ class MultiZoneManager:
             # text_y = int((area[0][1] + area[2][1] + text_size[1]) / 2)
             cv2.putText(frame, text, (mid_x, mid_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
 
-            # 세로선 그리기
-            cv2.line(frame, (mid_x, top_y), (mid_x, bottom_y), color, 2)
-
-
-
+            # DetectArea가 아닐 때만 세로선 그리기
+            if area_type != "DetectArea":
+                cv2.line(frame, (mid_x, top_y), (mid_x, bottom_y), color, 2)
+                
         return frame
     
         
