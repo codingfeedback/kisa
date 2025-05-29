@@ -37,7 +37,7 @@ class YOLODetector:
     def process_frame(self, frame):
         
         
-        pre_frame = preprocess_frame
+        pre_frame = preprocess_frame(frame) 
         
         results = self.model.predict(
             source=preprocess_frame(frame), classes=0, imgsz=640,
