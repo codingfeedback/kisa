@@ -35,14 +35,18 @@ class YOLODetector:
         print(f"[YOLODetector] 모델이 변경됨 → {self.model_path}")
 
     def process_frame(self, frame):
+        
+        
+        pre_frame = preprocess_frame(frame)
+        
         results = self.model.predict(
             source=preprocess_frame(frame), classes=0, imgsz=640,
-            conf=0.25, device=self.device, stream=False, verbose=False
+            conf=0.15, device=self.device, stream=False, verbose=False
         )
 
         result = next(iter(results))
         if len(result.boxes) == 0:
-            self.display_yolo_results(frame, [], [], [])
+            self.display_yolo_results(pre_frame, [], [], [])
             return []
         
         bboxes = result.boxes.xyxy.cpu().numpy()  # (N, 4)
@@ -50,7 +54,7 @@ class YOLODetector:
         classes = result.boxes.cls.cpu().numpy()  # (N,)
 
         # YOLO 검출 결과를 원본 이미지에 표시
-        self.display_yolo_results(frame, bboxes, scores, classes)
+        self.display_yolo_results(pre_frame, bboxes, scores, classes)
 
         dets = np.concatenate([bboxes, scores[:, None]], axis=1)  # (N, 5)
         img_info = frame.shape[:2]  # (height, width)
