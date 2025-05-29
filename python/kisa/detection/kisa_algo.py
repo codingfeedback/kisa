@@ -124,8 +124,9 @@ class KISA_ALGO:
                 #   두 프레임 모두 detecting이 돼야하는데 id가 바뀐상태로 area에 바로 진입하는 경우  )
                 # 최후의 수단으로 만든 장치 (일단 침입에서만 적용해봤음)
                 if not self.except_flag and not S["is_line_cross_from_outside"] and is_area_approach:
-                    if except_situation_func(self.area, bbox_prev, bbox_curr):
-                        S["enter_t"] = now
-                        self.alert("INTRUSION", pid, now)
-                        S["intrusion_sent"] = True
+                    if bbox_prev is not None:  
+                        if except_situation_func(self.area, bbox_prev, bbox_curr):
+                            S["enter_t"] = now
+                            self.alert("INTRUSION", pid, now)
+                            S["intrusion_sent"] = True
 
