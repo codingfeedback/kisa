@@ -73,7 +73,7 @@ class MultiZoneManager:
             return None, True
         
         result = self.detector.process_frame(frame)
-
+        
         for trk in self.tracks:
             trk.update(result, frame_idx=self.frame_idx, fps=self.fps)
         # cv2.imshow("frame", result.orig_img)

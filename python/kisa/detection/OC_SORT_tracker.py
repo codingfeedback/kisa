@@ -9,8 +9,8 @@ from tracker.OC_SORT.trackers.ocsort_tracker.ocsort import OCSort
 
 class OCSORTTracker:
     def __init__(self, det_thresh=0.15):
-        self.tracker = OCSort(det_thresh, max_age=60, min_hits=2, 
-        iou_threshold=0.3, delta_t=5, asso_func="iou", inertia=0.8, use_byte=True)
+        self.tracker = OCSort(det_thresh, max_age=30, min_hits=2, 
+        iou_threshold=0.3, delta_t=3, asso_func="iou", inertia=0.2, use_byte=True)
         self.state = {}  # 각 track_id의 상태를 저장할 딕셔너리
         self.ID_MATCH_DISTANCE = 50  # ID 매칭을 위한 최대 거리 (픽셀 단위)
 
