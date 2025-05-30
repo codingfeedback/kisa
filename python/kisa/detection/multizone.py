@@ -40,6 +40,26 @@ class MultiZoneManager:
         map_path = base_path + ".map"
         xml_path = base_path + ".xml"
         
+                # .map → .xml 순으로 시도
+        if os.path.exists(map_path):
+            self.areas, self.area_types = parse_map_file(map_path)
+            print(f"✅ ROI loaded from .map: {map_path}")
+        elif os.path.exists(xml_path):
+            self.areas, self.area_types = parse_map_file(xml_path)
+            print(f"✅ ROI loaded from .xml: {xml_path}")
+        else:
+            print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
+            # return
+
+        if not self.areas or not self.area_types:
+            print("[ERROR] No ROI loaded.")
+            if self.map_file is not None:
+                print(f"Loading ROI from specified map file: {self.map_file}")
+                self.areas, self.area_types = parse_map_file(self.map_file)
+                if not self.areas or not self.area_types:
+                    print(f"[ERROR] No ROI loaded from {self.map_file}")
+            # return
+
         for area, area_type in zip(self.areas, self.area_types):
             self.tracks.append(KISA_ALGO(self.alert_cb, area, area_type, self.parent_start_time))
 
