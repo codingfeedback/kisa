@@ -96,6 +96,6 @@ def main(gt_dir, sa_dir, save_path):
 
 if __name__ == "__main__":
     GT_DIR = "output/GT/dist"
-    SA_DIR = "output/SA/v1.1"
-    SAVE_PATH = "f1_calculator/f1_score/v1.1/f1_score_result.csv"
+    SA_DIR = "output/SA/v5_no_bytetrack_with_large"
+    SAVE_PATH = "f1_calculator/f1_score/v5_no_bytetrack_with_large/f1_score_result.csv"
     main(GT_DIR, SA_DIR, SAVE_PATH)

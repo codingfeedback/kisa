@@ -3,15 +3,15 @@ import cv2, sys, time, os, numpy as np
 import xml.etree.ElementTree as ET
 from PySide6.QtCore import QTimer, Qt, QPoint
 from PySide6.QtGui  import QImage, QPixmap, QGuiApplication, QKeyEvent, QPainter, QColor, QFont, QTextCursor, QPen, QBrush, QKeySequence, QShortcut
-from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QLineEdit, QDialog, QDialogButtonBox,
+from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, QLineEdit, QDialog, QDialogButtonBox, QInputDialog,
                                QHBoxLayout, QLabel, QTextEdit, QPushButton, QFileDialog, QMessageBox)
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from controller.editor import Editor
 from graphics.config import VIDEO_DIR, MAP_DIR, VERSION
-from graphics.draw_utils import draw_person, boxed_text, draw_face
-from graphics.key_func import keyPressEvent
-from graphics.video_utils import change_model_file, open_video, open_rtsp, open_rtsp_list, load_video, save_events, init_times, open_map_file
+from graphics.draw_utils import draw_person, boxed_text, draw_face, activate_draw_area, prompt_and_activate_draw_area, draw_polygon_points
+from graphics.key_func import keyPressEvent, mousePressEvent
+from graphics.video_utils import change_model_file, open_video, open_rtsp, open_rtsp_list, load_video, save_events, init_times, open_map_file, save_map_file
 
 
 
@@ -48,6 +48,10 @@ class MainWindow(QMainWindow):
         self.src_name = os.path.basename(src) if src else ""
         # ----------------------------------
         
+        self.drawing_area = False
+        self.drawn_points = []
+        self.current_area_tag = None
+        
         self._build_ui()
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._next_frame)
@@ -72,6 +76,7 @@ class MainWindow(QMainWindow):
         self.video_label = QLabel(alignment=Qt.AlignCenter)
         self.video_label.setStyleSheet("background:#2C3E50;")
         self.video_label.setMinimumSize(640, 360)
+        self.video_label.mousePressEvent = lambda event: mousePressEvent(self, event)
         
         # ── log area ──
         self.info = QTextEdit(readOnly=True)                
@@ -89,6 +94,8 @@ class MainWindow(QMainWindow):
         btn_model = QPushButton("🧠 모델 변경")
         btn_open   = QPushButton("📂 비디오 열기")
         btn_map    = QPushButton("📁 영역정보 열기")
+        btn_draw_area = QPushButton("🖱️ 영역 지정")
+        btn_save_map = QPushButton("💾 영역정보 저장")
         btn_export = QPushButton("⤴ SA 내보내기")
         btn_initial = QPushButton("🔄 초기화")
     
@@ -97,6 +104,8 @@ class MainWindow(QMainWindow):
         btn_model.clicked.connect(lambda: change_model_file(self))
         btn_open.clicked.connect(lambda: open_video(self))
         btn_map.clicked.connect(lambda: open_map_file(self))
+        btn_draw_area.clicked.connect(lambda: prompt_and_activate_draw_area(self))
+        btn_save_map.clicked.connect(lambda: save_map_file(self))
         btn_export.clicked.connect(lambda: save_events(self))
         btn_initial.clicked.connect(lambda: init_times(self))
 
@@ -107,10 +116,12 @@ class MainWindow(QMainWindow):
         rightbox.addWidget(btn_model)
         rightbox.addWidget(btn_open)
         rightbox.addWidget(btn_map)
+        rightbox.addWidget(btn_draw_area)
+        rightbox.addWidget(btn_save_map)
         rightbox.addWidget(btn_export)
         rightbox.addWidget(btn_initial)
         rightbox.addWidget(self.info)          
-        rightbox.addWidget(self.log, 1)        
+        rightbox.addWidget(self.log, 1)
         
         right = QWidget(); right.setLayout(rightbox)
         right.setFixedWidth(380)               
@@ -137,6 +148,7 @@ class MainWindow(QMainWindow):
         if self.trk:
             self.trk.area = self.editor.np_array
         self.update()           # paintEvent 호출
+        
         
     # ── Alarm callback ──
     def _alert(self, event_type, person_id, timestamp):
@@ -209,7 +221,7 @@ class MainWindow(QMainWindow):
             frame = self.zone_manager.draw_rois(frame)
         
 
-        if self.frame_w is None:                          # ★ 첫 프레임
+        if self.frame_w is None:                          # 첫 프레임
             self.frame_h, self.frame_w = frame.shape[:2]
             self.editor = Editor(
                 frame_size=(self.frame_w, self.frame_h),
@@ -226,11 +238,17 @@ class MainWindow(QMainWindow):
         for trk in self.zone_manager.tracks:
             for b in trk.last_boxes:  # tracker 내부에서 저장했다면
                 draw_person(self.zone_manager, frame, b)
+        
+        # -------- draw 모드: ROI 점 표시 (중복 함수 X) --------
+        if (getattr(self, "drawing_area", False) and self.drawn_points) or (len(self.drawn_points) == 4):
+            draw_polygon_points(self, frame, self.drawn_points)
+
 
         # QLabel update
         if frame is None:
             print("[Error] Failed to load frame. Skipping...")
-            return 
+            return
+        
         rgb  = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         qimg = QImage(rgb.data, rgb.shape[1], rgb.shape[0],
                       3*rgb.shape[1], QImage.Format_RGB888)
@@ -240,6 +258,7 @@ class MainWindow(QMainWindow):
         map_info = ""
         if hasattr(self, "loaded_map_name"):
             map_info = f"<b>• Map File:</b> {self.loaded_map_name}"
+            
 
         # FPS·통계
         self.frame_count += 1
@@ -262,6 +281,9 @@ class MainWindow(QMainWindow):
                 f"<b> - 'S' | 'F' : 1frame Move  </b><br>"
                 f"<b> - 'Space': Play/Pause, 'Q': Quit</b>"
                 )
+
+
+
             
     def closeEvent(self, event):
         """메인윈도우 종료 시 OpenCV 윈도우도 함께 닫기"""
@@ -281,6 +303,11 @@ class MainWindow(QMainWindow):
         else:
             self._timer.start()
             self.warning_text = ""
+        
+        
+
+
+
 
 
             

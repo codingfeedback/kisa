@@ -35,7 +35,7 @@ class KISA_ALGO:
         # now = time.time() - self.start_time
 
         if len(yolo_res) != 0:
-            print(yolo_res)
+            # print(yolo_res)
             self.last_boxes = yolo_res
         # 1) 현재 프레임 사람(box)마다 처리
             for b in yolo_res:

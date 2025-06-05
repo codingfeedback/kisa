@@ -1,7 +1,34 @@
+#draw_utils.py
 import cv2, sys, time, os, numpy as np
 import xml.etree.ElementTree as ET
+from PySide6.QtCore import Qt
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
+from PySide6.QtWidgets import QMessageBox, QInputDialog
+
+from graphics.key_func import keyPressEvent, mousePressEvent
+
+def reset_draw_state(self):
+    """Draw 관련 상태 일괄 초기화 (모든 화면/모드 공통 사용)"""
+    self.drawing_area = False
+    self.drawn_points = []
+    self.current_area_tag = None
+    self.video_label.setCursor(Qt.ArrowCursor)
+    self.warning_text = ""
+    
+
+
+def draw_polygon_points(self, frame, points):
+    """화면에 다각형 점+선 표시 통합 함수"""
+    if not points:
+        return
+    pts = np.array(points, dtype=np.int32)
+    for pt in points:
+        cv2.circle(frame, pt, 2, (0,0,255), -1)
+    if len(points) == 4:
+        cv2.polylines(frame, [pts], isClosed=True, color=(0,0,255), thickness=2)
+    elif len(points) > 1:
+        cv2.polylines(frame, [pts], isClosed=False, color=(0,0,255), thickness=2)
 
 
 def boxed_text(FONT, FSCALE, FTHICK, LINE_AA, f, text, tl, br, clr):
@@ -19,6 +46,7 @@ def boxed_text(FONT, FSCALE, FTHICK, LINE_AA, f, text, tl, br, clr):
         y = ty + i * (h_line + int(h_line * 0.2)) + h_line
         cv2.putText(f, l, (x1 + pad, y), FONT, FSCALE, (0, 0, 0), FTHICK + 1, LINE_AA)
 
+
 def draw_person(self, f, box):
         if box["track_id"] is None:
             return
@@ -31,11 +59,6 @@ def draw_person(self, f, box):
             # print("if not main_trk:")
             return
 
-        # --- id_map 동기화 ---
-        # if pid not in main_trk.id_map:
-        #     main_trk.id_map[pid] = len(main_trk.id_map) + 1
-        # disp_id = main_trk.id_map[pid]
-
         x1, y1, x2, y2 = map(int, (box["bbox"]))
         cx, cy = (x1 + x2) // 2, y2
         
@@ -46,11 +69,9 @@ def draw_person(self, f, box):
         cv2.pointPolygonTest(main_trk.area, (cx, cy), False) >= 0
         )
         clr     = PERSON_IN_A1 if in_area else PERSON_CLR
-        
 
         # ── 일반 바운딩 박스 ────────────────
         cv2.rectangle(f, (x1, y1), (x2, y2), clr, 2)  
-
         
         # ── 체류 시간 텍스트(원하면 유지) ─────────────
         if hasattr(main_trk, "times") and pid in main_trk.times:
@@ -71,3 +92,29 @@ def draw_person(self, f, box):
 def draw_face(f, b):
     x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
     cv2.rectangle(f, (x1, y1), (x2, y2), FACE_CLR, 2, LINE_AA)
+    
+
+def activate_draw_area(self, area_tag):
+    print("[Notice]Activating draw area mode for tag:", area_tag)
+    self.drawing_area = True
+    self.drawn_points = []
+    self.current_area_tag = area_tag
+    self.warning_text = f"Drawing '{area_tag}' area: click points, ENTER/ESC=finish"
+    self.video_label.setCursor(Qt.CrossCursor)
+    self.video_label.setMouseTracking(True)
+    # Draw 시작 시 재생 일시정지
+    self._timer.stop()
+    self.video_label.mousePressEvent = lambda event: mousePressEvent(self, event)
+    if hasattr(self, "log"):
+        self.log.append(f"🖱️ Now drawing '{area_tag}'.")
+    self._next_frame()  # Draw 모드 진입시 한 번 새로 그림
+    
+
+def prompt_and_activate_draw_area(self):
+    if not hasattr(self, 'loaded_map_path') or not self.loaded_map_path:
+        QMessageBox.warning(self, "경고", "먼저 맵 파일을 열어주세요.")
+        return
+    area_types = ["Loitering","Intrusion"]
+    area_tag, ok = QInputDialog.getItem(self, "영역 종류 선택", "영역 태그를 선택하세요:", area_types, 0, False)
+    if ok and area_tag:
+        activate_draw_area(self, area_tag)
