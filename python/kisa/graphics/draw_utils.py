@@ -58,6 +58,21 @@ def draw_person(self, f, box):
         if not main_trk:
             # print("if not main_trk:")
             return
+        # height, width = f.shape[:2]
+
+        # # box["bbox"]를 NumPy 배열로 변환
+        # bbox_np = np.array(box["bbox"])
+
+        # # bbox_np가 1차원 배열이라면 2차원 배열로 변환
+        # if bbox_np.ndim == 1:
+        #     bbox_np = bbox_np.reshape(1, -1)  # (1, 4) 형태로 변환
+
+        # # 좌표 조정
+        # bbox_np[0, 0] += (width - 640)  # x1 좌표 조정
+        # bbox_np[0, 2] += (width - 640)  # x2 좌표 조정
+
+        # # 다시 리스트로 변환
+        # box["bbox"] = bbox_np.flatten().tolist()
 
         x1, y1, x2, y2 = map(int, (box["bbox"]))
         cx, cy = (x1 + x2) // 2, y2
