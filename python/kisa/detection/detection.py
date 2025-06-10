@@ -37,11 +37,11 @@ class YOLODetector:
 
     def process_frame(self, frame):
         
-        height, width = frame.shape[:2]
+        # height, width = frame.shape[:2]
 
-        cropped_frame = frame[0:640, width - 640:width]
+        # cropped_frame = frame[0:640, width - 640:width]
 
-        pre_frame = preprocess_frame(cropped_frame) 
+        pre_frame = preprocess_frame(frame) 
         
         results = self.model.predict(
             source=pre_frame, classes=0, imgsz=640,
