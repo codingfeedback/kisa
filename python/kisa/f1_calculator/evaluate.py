@@ -95,7 +95,7 @@ def main(gt_dir, sa_dir, save_path):
     print(f"\n✅ Results saved to {save_path}")
 
 if __name__ == "__main__":
-    GT_DIR = "output/GT/dist"
-    SA_DIR = "output/SA/v5_no_bytetrack_with_large"
-    SAVE_PATH = "f1_calculator/f1_score/v5_no_bytetrack_with_large/f1_score_result.csv"
+    GT_DIR = "../output/GT/dist"
+    SA_DIR = "../v7_with_new_algo"
+    SAVE_PATH = "f1_calculator/f1_score/v7_new_algo/f1_score_result.csv"
     main(GT_DIR, SA_DIR, SAVE_PATH)

@@ -21,7 +21,7 @@ class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "250602_last_yolo11L.pt"
+            MODEL_NAME = "250609_last_large_withoutcoco.pt"
             model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
         self.device = device
         self.model_path = model_path
@@ -41,14 +41,11 @@ class YOLODetector:
         pre_frame = preprocess_frame(frame) 
         
         results = self.model.predict(
-            source=preprocess_frame(frame), classes=0, imgsz=640,
+            source=pre_frame, classes=0, imgsz=640,
             conf=0.15, device=self.device, stream=False, verbose=False
         )
 
         result = next(iter(results))
-        if len(result.boxes) == 0:
-            self.display_yolo_results(pre_frame, [], [], [])
-            return []
         
         bboxes = result.boxes.xyxy.cpu().numpy()  # (N, 4)
         scores = result.boxes.conf.cpu().numpy()  # (N,)

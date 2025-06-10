@@ -8,9 +8,9 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tracker.OC_SORT.trackers.ocsort_tracker.ocsort import OCSort
 
 class OCSORTTracker:
-    def __init__(self, det_thresh=0.2):
-        self.tracker = OCSort(det_thresh, max_age=30, min_hits=2, 
-        iou_threshold=0.3, delta_t=3, asso_func="iou", inertia=0.2, use_byte=True)
+    def __init__(self, det_thresh=0.25):
+        self.tracker = OCSort(det_thresh, max_age=60, min_hits=2, 
+        iou_threshold=0.3, delta_t=3, asso_func="diou", inertia=0.4, use_byte=True)
         self.state = {}  # 각 track_id의 상태를 저장할 딕셔너리
         self.ID_MATCH_DISTANCE = 50  # ID 매칭을 위한 최대 거리 (픽셀 단위)
 
@@ -49,19 +49,19 @@ class OCSORTTracker:
             confidence = detections[0][4]  # detections에서 confidence 값 가져오기
 
             # 현재 bbox의 중심점 계산
-            cx = (x1 + x2) / 2
-            cy = (y1 + y2) / 2
+            # cx = (x1 + x2) / 2
+            # cy = (y1 + y2) / 2
 
-            # 이전 ID 매칭
-            matched_pid = self._find_matching_pid(cx, cy)
-            if matched_pid is not None:
-                track_id = matched_pid  # 매칭된 ID로 업데이트
+            # # 이전 ID 매칭
+            # matched_pid = self._find_matching_pid(cx, cy)
+            # if matched_pid is not None:
+            #     track_id = matched_pid  # 매칭된 ID로 업데이트
 
-            # 상태 업데이트
-            self.state[track_id] = {
-                "last_cx": cx,
-                "last_cy": cy
-            }
+            # # 상태 업데이트
+            # self.state[track_id] = {
+            #     "last_cx": cx,
+            #     "last_cy": cy
+            # }
 
             results.append({
                 "bbox": [float(x1), float(y1), float(x2), float(y2)],

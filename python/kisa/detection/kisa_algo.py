@@ -35,16 +35,13 @@ class KISA_ALGO:
         # now = time.time() - self.start_time
 
         if len(yolo_res) != 0:
-            # print(yolo_res)
             self.last_boxes = yolo_res
-        # 1) 현재 프레임 사람(box)마다 처리
+            # 1) 현재 프레임 사람(box)마다 처리
             for b in yolo_res:
 
                 x1, y1, x2, y2 = map(int, b['bbox'])
                 pid = int(b['track_id'])
                 bbox_polygon = [x1, y1, x2, y2]
-
-                center_cx, center_cy = (x1 + x2) // 2, (y1 + y2) // 2
                 
                 S = self.state[pid]
                 
@@ -76,6 +73,7 @@ class KISA_ALGO:
                         if flag == 'enter':
                             print(f"[{now:.1f}s] ID {pid} entered loitering area.")
                             S["is_line_cross_from_outside"] = True
+                            self.except_flag = True
                     # 현재 bbox 저장해두기 (다음 프레임에서 prev로 쓰기)
                     self.prev_bboxes[pid] = bbox_curr
                     # is_line_cross_from_outside가 True이고 IOU가 95프로 이상이라면 진입으로 판단
@@ -86,16 +84,26 @@ class KISA_ALGO:
                             S["inside"] = True
                             S["enter_t"] = now
 
+                    if not self.except_flag and not S["is_line_cross_from_outside"] and is_area_approach:
+                        if bbox_prev is not None:  
+                            if except_situation_func(self.area, bbox_prev, bbox_curr):
+                                S["enter_t"] = now
+                                self.alert("LOITERING", pid, now + 10)
+                                S["loiter_sent"] = True
+                                self.except_flag = True
+
                     inside_pids = [pid for pid, state in self.state.items() if state.get("inside", False)]
+                    # print(f"inside_pids : {inside_pids}")
                     if inside_pids:
                         # 가장 최근에 들어온 사람
                         latest_pid = max(inside_pids, key=lambda pid: self.state[pid]["enter_t"])
                         latest_state = self.state[latest_pid]
                         dwell = now - latest_state["enter_t"]
+                        # print(f"last pid stay time : {latest_pid} : {dwell}")
                         # 2. 알람이 아직 안 울렸고, 체류 시간이 기준을 넘으면 알람
                         # 알람 한번 울리면 더이상 이 if문 실행 안되게 ㄱ
                         if not latest_state.get("loiter_sent", False) and dwell >= LOITER_THRESHOLD:
-                            self.alert("LOITERING", pid, now)
+                            self.alert("LOITERING", latest_pid, now)
                             latest_state["loiter_sent"] = True
                 
                 # --- 침입(Intrusion) 진입 | 이탈 ---
@@ -126,11 +134,12 @@ class KISA_ALGO:
                     # ( determine_bbox_movement_with_crossing 가 True가 되려면 
                     #   pid가 유지된 상태로 영역 밖에서 (first_frame) 안으로 들어올때 (second_frame) 
                     #   두 프레임 모두 detecting이 돼야하는데 id가 바뀐상태로 area에 바로 진입하는 경우  )
-                    # 최후의 수단으로 만든 장치 (일단 침입에서만 적용해봤음)
+                    # 최후의 수단
                     if not self.except_flag and not S["is_line_cross_from_outside"] and is_area_approach:
                         if bbox_prev is not None:  
                             if except_situation_func(self.area, bbox_prev, bbox_curr):
                                 S["enter_t"] = now
                                 self.alert("INTRUSION", pid, now)
                                 S["intrusion_sent"] = True
-
+        else:
+            self.last_boxes = []
