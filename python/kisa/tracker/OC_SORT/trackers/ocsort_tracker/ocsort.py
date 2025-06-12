@@ -321,9 +321,9 @@ class OCSort(object):
             # remove dead tracklet
             if(trk.time_since_update > self.max_age):
                 removed = self.trackers.pop(i)
-                print(f"remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
+                print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
         if(len(ret) > 0):
-            # print("트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
+            print(f"frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
             return np.concatenate(ret)
         
         # print("트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])

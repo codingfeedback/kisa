@@ -45,7 +45,7 @@ class YOLODetector:
         
         results = self.model.predict(
             source=pre_frame, classes=0, imgsz=640,
-            conf=0.15, device=self.device, stream=False, verbose=False
+            conf=0.2, device=self.device, stream=False, verbose=False
         )
 
         result = next(iter(results))
