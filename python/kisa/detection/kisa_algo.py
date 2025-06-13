@@ -27,6 +27,7 @@ class KISA_ALGO:
             "intrusion_sent": False,
             "loiter_sent": False,
         })
+        self.except_cnt = 0
 
     # --------------------------------------------------------
     def update(self, tracker_res, frame_idx, fps):
@@ -59,7 +60,7 @@ class KISA_ALGO:
             
             # --- 배회(Loitering) 진입 | 이탈 ---
             if self.area_type == "Loitering":
-                # print(f"2222222222222222 in the area_type : {self.last_boxes}")
+                
                 bbox_curr = bbox_polygon
                 # prev bbox
                 bbox_prev = self.prev_bboxes.get(pid)
@@ -84,9 +85,12 @@ class KISA_ALGO:
 
                 if not self.except_flag and not S["is_line_cross_from_outside"] and is_area_approach:
                     if bbox_prev is not None:  
-                        if except_situation_func(self.area, bbox_prev, bbox_curr):
+                        self.except_cnt += 1
+                        print("keep going")
+                        if self.except_cnt == 30:
+                            print("yes!!!!!!!!")
                             S["enter_t"] = now
-                            self.alert("LOITERING", pid, now + 5)
+                            self.alert("LOITERING", pid, now + 10)
                             S["loiter_sent"] = True
                             self.except_flag = True
 

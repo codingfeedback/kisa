@@ -195,22 +195,42 @@ class OCSort(object):
         self.ID_MATCH_DISTANCE = 50.0  # 매칭 거리 임계값 (픽셀 단위)
 
     def _find_matching_pid(self, cx, cy):
-        """가장 가까운 이전 ID 찾기 (디버그 정보 추가)"""
+        """가장 가까운 이전 ID 찾기 (bbox width 기반 동적 거리 임계값)"""
         min_distance = float('inf')
         best_match = None
         
-        for pid, state in self.state.items():
-            if state["last_cx"] is not None and state["last_cy"] is not None:
-                distance = np.sqrt((cx - state["last_cx"])**2 + (cy - state["last_cy"])**2)
-                print(f"ID {pid} 매칭 거리: {distance}, 임계값: {self.ID_MATCH_DISTANCE}")
-                if distance <= self.ID_MATCH_DISTANCE and distance < min_distance:
+        for trk in self.trackers:
+            pid = trk.id + 1  # MOT benchmark는 양수 ID 요구
+            
+            if pid in self.state and self.state[pid]["last_cx"] is not None and self.state[pid]["last_cy"] is not None:
+                # 현재 트래커의 bbox에서 width 계산
+                if trk.last_observation.sum() > 0:
+                    # 최근 관측값 사용
+                    bbox = trk.last_observation[:4]
+                    width = bbox[2] - bbox[0]  # x2 - x1
+                    trk_cx = (bbox[0] + bbox[2]) / 2
+                    trk_cy = (bbox[1] + bbox[3]) / 2
+                else:
+                    # Kalman 필터 예측값 사용
+                    state = trk.get_state()[0]
+                    width = state[2] - state[0]  # x2 - x1
+                    trk_cx = (state[0] + state[2]) / 2
+                    trk_cy = (state[1] + state[3]) / 2
+                
+                # 동적 거리 임계값: bbox width의 절반
+                dynamic_threshold = max(width / 2.0, 10.0)  # 최소 10픽셀 보장
+                
+                distance = np.sqrt((cx - trk_cx)**2 + (cy - trk_cy)**2)
+                print(f"ID {pid} 매칭 거리: {distance:.2f}, 동적 임계값: {dynamic_threshold:.2f} (width: {width:.2f})")
+                
+                if distance <= dynamic_threshold and distance < min_distance:
                     min_distance = distance
                     best_match = pid
         
         return best_match
     
     def _remove_duplicate_trackers(self):
-        """중복 트래커 감지 및 제거"""
+        """중복 트래커 감지 및 제거 (동적 거리 임계값 사용)"""
         if len(self.trackers) <= 1:
             return
         
@@ -220,36 +240,42 @@ class OCSort(object):
         for i, trk1 in enumerate(self.trackers):
             if i in trackers_to_remove:
                 continue
-                
-            cx1, cy1 = None, None
+            
+            # 트래커1의 정보 계산
             if trk1.last_observation.sum() > 0:
-                bbox = trk1.last_observation[:4]
-                cx1 = (bbox[0] + bbox[2]) / 2
-                cy1 = (bbox[1] + bbox[3]) / 2
+                bbox1 = trk1.last_observation[:4]
+                width1 = bbox1[2] - bbox1[0]
+                cx1 = (bbox1[0] + bbox1[2]) / 2
+                cy1 = (bbox1[1] + bbox1[3]) / 2
             else:
-                state = trk1.get_state()[0]
-                cx1 = (state[0] + state[2]) / 2
-                cy1 = (state[1] + state[3]) / 2
+                state1 = trk1.get_state()[0]
+                width1 = state1[2] - state1[0]
+                cx1 = (state1[0] + state1[2]) / 2
+                cy1 = (state1[1] + state1[3]) / 2
                 
             for j, trk2 in enumerate(self.trackers):
                 if j <= i or j in trackers_to_remove:
                     continue
-                    
-                cx2, cy2 = None, None
-                if trk2.last_observation.sum() > 0:
-                    bbox = trk2.last_observation[:4]
-                    cx2 = (bbox[0] + bbox[2]) / 2
-                    cy2 = (bbox[1] + bbox[3]) / 2
-                else:
-                    state = trk2.get_state()[0]
-                    cx2 = (state[0] + state[2]) / 2
-                    cy2 = (state[1] + state[3]) / 2
                 
+                # 트래커2의 정보 계산
+                if trk2.last_observation.sum() > 0:
+                    bbox2 = trk2.last_observation[:4]
+                    width2 = bbox2[2] - bbox2[0]
+                    cx2 = (bbox2[0] + bbox2[2]) / 2
+                    cy2 = (bbox2[1] + bbox2[3]) / 2
+                else:
+                    state2 = trk2.get_state()[0]
+                    width2 = state2[2] - state2[0]
+                    cx2 = (state2[0] + state2[2]) / 2
+                    cy2 = (state2[1] + state2[3]) / 2
+                
+                # 두 트래커 중 더 큰 width의 절반을 임계값으로 사용
+                dynamic_threshold = max(max(width1, width2) / 2.0, 10.0)
                 distance = np.sqrt((cx1 - cx2)**2 + (cy1 - cy2)**2)
                 
-                # 거리가 임계값보다 작으면 후자 트래커(신규) 제거
-                if distance < self.ID_MATCH_DISTANCE:
-                    print(f"중복 트래커 감지: ID {trk1.id+1}와 ID {trk2.id+1}, 거리: {distance}")
+                # 거리가 동적 임계값보다 작으면 중복으로 판단
+                if distance < dynamic_threshold:
+                    print(f"중복 트래커 감지: ID {trk1.id+1}와 ID {trk2.id+1}, 거리: {distance:.2f}, 임계값: {dynamic_threshold:.2f}")
                     # 활성화된 트래커 유지, 비활성화된 트래커 제거
                     if trk1.time_since_update > trk2.time_since_update:
                         trackers_to_remove.append(i)
