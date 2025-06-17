@@ -54,12 +54,12 @@ class YOLODetector:
         scores = result.boxes.conf.cpu().numpy()  # (N,)
         classes = result.boxes.cls.cpu().numpy()  # (N,)
 
-        # YOLO 검출 결과를 원본 이미지에 표시
+
         self.display_yolo_results(pre_frame, bboxes, scores, classes)
 
-        dets = np.concatenate([bboxes, scores[:, None]], axis=1)  # (N, 5)
-        img_info = frame.shape[:2]  # (height, width)
-        img_size = frame.shape[:2]  # (height, width)
+        dets = np.concatenate([bboxes, scores[:, None]], axis=1)  
+        img_info = frame.shape[:2] 
+        img_size = frame.shape[:2]  
 
         # OC_SORT
         tracks = self.tracker.update(dets, img_info, img_size)
@@ -76,17 +76,17 @@ class YOLODetector:
         - scores: 각 바운딩 박스의 confidence 값 (N,)
         - classes: 각 바운딩 박스의 클래스 ID (N,)
         """
-        display_image = frame.copy()  # 원본 이미지 복사
+        display_image = frame.copy() 
 
-        # 검출된 바운딩 박스가 있는 경우에만 그리기
+
         if len(bboxes) > 0:
             for (x1, y1, x2, y2), score, cls in zip(bboxes, scores, classes):
-                # 바운딩 박스 그리기
+
                 cv2.rectangle(display_image, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)  # 초록색 사각형
-                # 클래스와 confidence 값 표시
+                
                 label = f"Class: {int(cls)}, Conf: {score:.2f}"
                 cv2.putText(display_image, label, (int(x1), int(y1)-10), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 0), 2)
         
-        # 결과 표시 (검출 여부와 상관없이 항상 원본 프레임 띄우기)
+
         cv2.imshow("YOLO Detection Results", display_image)
-        cv2.waitKey(1)  # 1ms 대기 (다음 프레임으로 넘어가기 위해)
+        cv2.waitKey(1)  
