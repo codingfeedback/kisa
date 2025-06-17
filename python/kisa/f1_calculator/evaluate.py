@@ -95,7 +95,18 @@ def main(gt_dir, sa_dir, save_path):
     print(f"\n✅ Results saved to {save_path}")
 
 if __name__ == "__main__":
-    GT_DIR = "../output/GT/dist"
-    SA_DIR = "../v8"
-    SAVE_PATH = "f1_calculator/f1_score/v8.csv"
-    main(GT_DIR, SA_DIR, SAVE_PATH)
+    dirname = os.path.dirname(os.path.abspath(__file__))
+    
+    GT_DIR = "dist"
+    SA_DIR = "v9.1_yolov11l_without_coco_for_new_evalset/"
+    SAVE_FILE = "v9.1.csv"
+    
+    gt_path = os.path.normpath(os.path.join(dirname, "../output/GT", GT_DIR))
+    sa_path = os.path.normpath(os.path.join(dirname, "../output/SA", SA_DIR))
+    save_path = os.path.normpath(os.path.join(dirname, "../f1_calculator/f1_score", SAVE_FILE))
+    
+    
+    print(f"GT Directory: {gt_path}")
+    print(f"SA Directory: {sa_path}")
+    print(f"Save Path: {save_path}")
+    # main(GT_DIR, SA_DIR, SAVE_PATH)
