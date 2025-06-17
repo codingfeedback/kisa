@@ -190,8 +190,11 @@ class OCSort(object):
         self.use_byte = use_byte
         KalmanBoxTracker.count = 0
 
-        # 추가: ID 매칭을 위한 상태 관리
-        self.state = {}  # 각 트래커 ID별 상태 저장
+        ###
+        self.abc_cnt = 0
+        ###
+
+        self.state = {}  
 
     def _find_matching_pid(self, cx, cy):
         """가장 가까운 이전 ID 찾기 (bbox width 기반 동적 거리 임계값)"""
@@ -199,24 +202,20 @@ class OCSort(object):
         best_match = None
         
         for trk in self.trackers:
-            pid = trk.id + 1  # MOT benchmark는 양수 ID 요구
+            pid = trk.id + 1 
             
             if pid in self.state and self.state[pid]["last_cx"] is not None and self.state[pid]["last_cy"] is not None:
-                # 현재 트래커의 bbox에서 width 계산
                 if trk.last_observation.sum() > 0:
-                    # 최근 관측값 사용
                     bbox = trk.last_observation[:4]
                     width = bbox[2] - bbox[0]  # x2 - x1
                     trk_cx = (bbox[0] + bbox[2]) / 2
                     trk_cy = (bbox[1] + bbox[3]) / 2
                 else:
-                    # Kalman 필터 예측값 사용
                     state = trk.get_state()[0]
                     width = state[2] - state[0]  # x2 - x1
                     trk_cx = (state[0] + state[2]) / 2
                     trk_cy = (state[1] + state[3]) / 2
-                
-                # 동적 거리 임계값: bbox width의 절반
+
                 dynamic_threshold = max(width / 2.0, 10.0)  # 최소 10픽셀 보장
                 
                 distance = np.sqrt((cx - trk_cx)**2 + (cy - trk_cy)**2)
@@ -234,13 +233,11 @@ class OCSort(object):
             return
         
         trackers_to_remove = []
-        
-        # 모든 트래커 쌍에 대해 중심점 거리 계산
+
         for i, trk1 in enumerate(self.trackers):
             if i in trackers_to_remove:
                 continue
-            
-            # 트래커1의 정보 계산
+
             if trk1.last_observation.sum() > 0:
                 bbox1 = trk1.last_observation[:4]
                 width1 = bbox1[2] - bbox1[0]
@@ -255,8 +252,7 @@ class OCSort(object):
             for j, trk2 in enumerate(self.trackers):
                 if j <= i or j in trackers_to_remove:
                     continue
-                
-                # 트래커2의 정보 계산
+
                 if trk2.last_observation.sum() > 0:
                     bbox2 = trk2.last_observation[:4]
                     width2 = bbox2[2] - bbox2[0]
@@ -268,21 +264,17 @@ class OCSort(object):
                     cx2 = (state2[0] + state2[2]) / 2
                     cy2 = (state2[1] + state2[3]) / 2
                 
-                # 두 트래커 중 더 큰 width의 절반을 임계값으로 사용
                 dynamic_threshold = max(max(width1, width2) / 2.0, 10.0)
                 distance = np.sqrt((cx1 - cx2)**2 + (cy1 - cy2)**2)
                 
-                # 거리가 동적 임계값보다 작으면 중복으로 판단
                 if distance < dynamic_threshold:
                     # print(f"중복 트래커 감지: ID {trk1.id+1}와 ID {trk2.id+1}, 거리: {distance:.2f}, 임계값: {dynamic_threshold:.2f}")
-                    # 활성화된 트래커 유지, 비활성화된 트래커 제거
                     if trk1.time_since_update > trk2.time_since_update:
                         trackers_to_remove.append(i)
                         break
                     else:
                         trackers_to_remove.append(j)
         
-        # 인덱스 역순으로 제거
         for i in sorted(trackers_to_remove, reverse=True):
             removed = self.trackers.pop(i)
             state_to_remove = removed.id + 1
@@ -402,33 +394,29 @@ class OCSort(object):
 
         # create and initialise new trackers for unmatched detections
         trackers_to_add = []
-        matched_tracker_ids = set()  # 이미 매칭된 트래커 추적
+        matched_tracker_ids = set()
         for i in unmatched_dets:
-            # 현재 bbox의 중심점 계산
+
             x1, y1, x2, y2 = dets[i, 0], dets[i, 1], dets[i, 2], dets[i, 3]
             cx = (x1 + x2) / 2
             cy = (y1 + y2) / 2
             
-            # 기존 트래커와 ID 매칭 시도
             matched_pid = self._find_matching_pid(cx, cy)
 
             if matched_pid is not None and matched_pid not in matched_tracker_ids:
-                # 매칭된 기존 트래커 찾아서 업데이트
+
                 for trk in self.trackers:
                     if (trk.id + 1) == matched_pid:
                         trk.update(dets[i, :])
-                        matched_tracker_ids.add(matched_pid)  # 중복 매칭 방지
-                        # print(f"기존 트래커 {matched_pid} 재사용 - 새 트래커 생성 안함")
+                        matched_tracker_ids.add(matched_pid)
+                        # print(f"  {self.abc_cnt}  기존 트래커 {matched_pid} 재사용 - 새 트래커 생성 안함")
                         break
             else:
-                # 매칭되지 않으면 새 트래커 생성
                 trk = KalmanBoxTracker(dets[i, :], delta_t=self.delta_t)
                 trackers_to_add.append(trk)
                 # print(f"새 트래커 생성: ID {trk.id + 1}")
-        # 매칭되지 않은 새 트래커들만 추가
         self.trackers.extend(trackers_to_add)
-        
-        # 결과 반환 직전에 중복 트래커 제거 로직 호출
+
         self._remove_duplicate_trackers()
 
         i = len(self.trackers)
@@ -448,9 +436,8 @@ class OCSort(object):
                 cx = (x1 + x2) / 2
                 cy = (y1 + y2) / 2
                 
-                track_id = trk.id + 1  # MOT benchmark는 양수 ID 요구
+                track_id = trk.id + 1 
                 
-                # 상태 업데이트는 여기서
                 self.state[track_id] = {
                     "last_cx": cx,
                     "last_cy": cy
