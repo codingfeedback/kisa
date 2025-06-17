@@ -26,6 +26,7 @@ class KISA_ALGO:
             "is_line_cross_from_outside": False,
             "intrusion_sent": False,
             "loiter_sent": False,
+            "except_cnt": 0,
         })
         self.except_cnt = 0
 
@@ -85,10 +86,10 @@ class KISA_ALGO:
 
                 if not self.except_flag and not S["is_line_cross_from_outside"] and is_area_approach:
                     if bbox_prev is not None:  
-                        self.except_cnt += 1
-                        print("keep going")
-                        if self.except_cnt == 30:
-                            print("yes!!!!!!!!")
+                        S["except_cnt"] += 1
+                        # print(f"keep going {pid} : ", S["except_cnt"])
+                        if S["except_cnt"] == 30:
+                            # print("yes!!!!!!!!")
                             S["enter_t"] = now
                             self.alert("LOITERING", pid, now + 10)
                             S["loiter_sent"] = True
@@ -126,10 +127,14 @@ class KISA_ALGO:
                 # 최후의 수단
                 if not self.except_flag and not S["is_line_cross_from_outside"] and is_area_approach:
                     if bbox_prev is not None:  
-                        if except_situation_func(self.area, bbox_prev, bbox_curr):
+                        S["except_cnt"] += 1
+                        # print(f"keep going {pid} : ", S["except_cnt"])
+                        if S["except_cnt"] == 30:
+                            # print("yes!!!!!!!!")
                             S["enter_t"] = now
-                            self.alert("INTRUSION", pid, now)
-                            S["intrusion_sent"] = True
+                            self.alert("LOITERING", pid, now + 10)
+                            S["loiter_sent"] = True
+                            self.except_flag = True
         
 
         if self.area_type == "Loitering":

@@ -192,7 +192,6 @@ class OCSort(object):
 
         # 추가: ID 매칭을 위한 상태 관리
         self.state = {}  # 각 트래커 ID별 상태 저장
-        self.ID_MATCH_DISTANCE = 50.0  # 매칭 거리 임계값 (픽셀 단위)
 
     def _find_matching_pid(self, cx, cy):
         """가장 가까운 이전 ID 찾기 (bbox width 기반 동적 거리 임계값)"""
@@ -221,7 +220,7 @@ class OCSort(object):
                 dynamic_threshold = max(width / 2.0, 10.0)  # 최소 10픽셀 보장
                 
                 distance = np.sqrt((cx - trk_cx)**2 + (cy - trk_cy)**2)
-                print(f"ID {pid} 매칭 거리: {distance:.2f}, 동적 임계값: {dynamic_threshold:.2f} (width: {width:.2f})")
+                # print(f"ID {pid} 매칭 거리: {distance:.2f}, 동적 임계값: {dynamic_threshold:.2f} (width: {width:.2f})")
                 
                 if distance <= dynamic_threshold and distance < min_distance:
                     min_distance = distance
@@ -275,7 +274,7 @@ class OCSort(object):
                 
                 # 거리가 동적 임계값보다 작으면 중복으로 판단
                 if distance < dynamic_threshold:
-                    print(f"중복 트래커 감지: ID {trk1.id+1}와 ID {trk2.id+1}, 거리: {distance:.2f}, 임계값: {dynamic_threshold:.2f}")
+                    # print(f"중복 트래커 감지: ID {trk1.id+1}와 ID {trk2.id+1}, 거리: {distance:.2f}, 임계값: {dynamic_threshold:.2f}")
                     # 활성화된 트래커 유지, 비활성화된 트래커 제거
                     if trk1.time_since_update > trk2.time_since_update:
                         trackers_to_remove.append(i)
@@ -289,7 +288,7 @@ class OCSort(object):
             state_to_remove = removed.id + 1
             if state_to_remove in self.state:
                 del self.state[state_to_remove]
-            print(f"중복 제거: 트래커 ID {removed.id+1} 제거됨")
+            # print(f"중복 제거: 트래커 ID {removed.id+1} 제거됨")
 
     def update(self, output_results, img_info, img_size):
         """
@@ -419,13 +418,13 @@ class OCSort(object):
                     if (trk.id + 1) == matched_pid:
                         trk.update(dets[i, :])
                         matched_tracker_ids.add(matched_pid)  # 중복 매칭 방지
-                        print(f"기존 트래커 {matched_pid} 재사용 - 새 트래커 생성 안함")
+                        # print(f"기존 트래커 {matched_pid} 재사용 - 새 트래커 생성 안함")
                         break
             else:
                 # 매칭되지 않으면 새 트래커 생성
                 trk = KalmanBoxTracker(dets[i, :], delta_t=self.delta_t)
                 trackers_to_add.append(trk)
-                print(f"새 트래커 생성: ID {trk.id + 1}")
+                # print(f"새 트래커 생성: ID {trk.id + 1}")
         # 매칭되지 않은 새 트래커들만 추가
         self.trackers.extend(trackers_to_add)
         
@@ -465,10 +464,10 @@ class OCSort(object):
                 state_to_remove = removed.id + 1
                 if state_to_remove in self.state:
                     del self.state[state_to_remove]
-                print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
+                # print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
         
         if(len(ret) > 0):
-            print(f"frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
+            # print(f"frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
             return np.concatenate(ret)
         
         # print("트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
