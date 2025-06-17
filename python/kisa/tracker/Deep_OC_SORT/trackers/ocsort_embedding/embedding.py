@@ -24,6 +24,8 @@ class EmbeddingComputer:
         self.cache_path = "./cache/embeddings/{}_embedding.pkl"
         self.cache = {}
         self.cache_name = ""
+        
+        self.initialize_model()  # 프로그램 시작 시 모델 초기화
 
     def load_cache(self, path):
         self.cache_name = path
@@ -100,9 +102,10 @@ class EmbeddingComputer:
         model.eval()
         model.cuda()
         """
+        print("initialize reid model gogogogogogogogogogogogogo")
         
         current_dir = os.path.dirname(__file__)
-        mot_20_model = os.path.join(current_dir, "../../external/weights/mot20_sbs_S50.pth")
+        mot_20_model = os.path.join(current_dir, "../../external/weights/bytetrack_x_mot20.tar")
 
         if self.dataset == "mot17":
             path = "external/weights/mot17_sbs_S50.pth"

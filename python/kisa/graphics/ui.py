@@ -29,6 +29,8 @@ class MainWindow(QMainWindow):
         self.rtsp_map_files = []
         self.current_rtsp_idx = None
         self.edit_idx = 0
+
+        self.current_display_frame = None
         
         # 동영상 폴더 목록 관련
         self.video_list = []
@@ -161,6 +163,25 @@ class MainWindow(QMainWindow):
             "pid": person_id,
             "time": timestamp
         })
+
+
+        if self.current_display_frame is not None:
+            # 저장할 파일명 생성
+            timestamp_str = time.strftime('%Y%m%d_%H%M%S')
+            filename = f"alert_{event_type}_{person_id}_{timestamp_str}_frame{self.frame_count}.jpg"
+            
+            # 저장 디렉토리 생성
+            save_dir = f"alert_{self.src_name}"
+            os.makedirs(save_dir, exist_ok=True)
+            
+            # 이미지 저장
+            save_path = os.path.join(save_dir, filename)
+            cv2.imwrite(save_path, self.current_display_frame)
+            
+            print(f"[ALERT FRAME SAVED] {save_path}")
+            self.log.append(f"📸 Alert frame saved: {filename}")
+
+
         self.log.append(f"[{time.strftime('%H:%M:%S')}] {event_type} - ID: {person_id}")
 
         msg_plain = f"[ALERT] {event_type}: P{person_id} entered!"
@@ -239,6 +260,9 @@ class MainWindow(QMainWindow):
             for b in trk.last_boxes:  # tracker 내부에서 저장했다면
                 draw_person(self.zone_manager, frame, b)
         
+        # ★ 모든 그리기가 완료된 프레임을 저장
+        self.current_display_frame = frame.copy()
+
         # -------- draw 모드: ROI 점 표시 (중복 함수 X) --------
         if (getattr(self, "drawing_area", False) and self.drawn_points) or (len(self.drawn_points) == 4):
             draw_polygon_points(self, frame, self.drawn_points)

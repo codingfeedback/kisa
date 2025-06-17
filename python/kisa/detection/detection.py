@@ -22,15 +22,28 @@ class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "250616_last_large_with_aug_coco.pt"
+            MODEL_NAME = "250609_last_large_withoutcoco.pt"
             model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
         self.device = device
         self.model_path = model_path
         self.model = YOLO(model_path)
+        print("yolo start")
         self.tracker = OCSORTTracker()
         # self.tracker = DEEPSORTTracker()
         print(f"[YOLODetector] 현재 로드된 모델: {self.model_path}")
+        self._warmup_model()
         
+    def _warmup_model(self):
+        """모델과 GPU 메모리 워밍업"""
+        dummy_frame = np.zeros((640, 640, 3), dtype=np.uint8)
+        dummy_dets = np.array([[100, 100, 200, 200, 0.9]])
+        
+        # 임베딩 모델 워밍업
+        if hasattr(self.tracker.tracker, 'embedder'):
+            self.tracker.tracker.embedder.compute_embedding(
+                dummy_frame, dummy_dets[:, :4], "warmup:0"
+            )
+
     def load_model(self, model_path):
         self.model_path = model_path
         self.model = YOLO(model_path)
