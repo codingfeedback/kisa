@@ -91,6 +91,11 @@ class KalmanBoxTracker(object):
         self.hits = 0
         self.hit_streak = 0
         self.age = 0
+
+        # 새로 추가: 프레임 히스토리 추적
+        self.frame_history = []  # 매칭된 프레임 번호들
+        self.window_size = 3     # 확인할 윈도우 크기
+
         """
         NOTE: [-1,-1,-1,-1,-1] is a compromising placeholder for non-observation status, the same for the return of 
         function k_previous_obs. It is ugly and I do not like it. But to support generate observation array in a 
@@ -102,7 +107,7 @@ class KalmanBoxTracker(object):
         self.velocity = None
         self.delta_t = delta_t
 
-    def update(self, bbox):
+    def update(self, bbox, current_frame=None):
         """
         Updates the state vector with observed bbox.
         """
@@ -133,10 +138,27 @@ class KalmanBoxTracker(object):
             self.history = []
             self.hits += 1
             self.hit_streak += 1
+            # 새로 추가: 프레임 히스토리 업데이트
+            if current_frame is not None:
+                self.frame_history.append(current_frame)
+                print(f"frame history list '1' => {self.frame_history}")
+                # 최근 window_size 프레임만 유지
+                self.frame_history = [f for f in self.frame_history 
+                                    if f >= current_frame - self.window_size + 1]
+                print(f"frame history list '2' => {self.frame_history}")
+            
             self.kf.update(convert_bbox_to_z(bbox))
         else:
             self.kf.update(bbox)
 
+    def get_recent_hits(self, current_frame, window_size=5):
+        """최근 N프레임 내 매칭 횟수 반환"""
+        if not self.frame_history:
+            return 0
+        recent_frames = [f for f in self.frame_history 
+                        if f >= current_frame - window_size + 1]
+        return len(recent_frames)
+    
     def predict(self):
         """
         Advances the state vector and returns the predicted bounding box estimate.
@@ -312,6 +334,7 @@ class OCSort(object):
         dets_second = dets[inds_second]  # detections for second matching
         remain_inds = scores > self.det_thresh
         dets = dets[remain_inds]
+        print(f"in ocsort dets => {dets}")
 
         # get predicted locations from existing trackers.
         trks = np.zeros((len(self.trackers), 5))
@@ -339,7 +362,7 @@ class OCSort(object):
         matched, unmatched_dets, unmatched_trks = associate(
             dets, trks, self.iou_threshold, velocities, k_observations, self.inertia)
         for m in matched:
-            self.trackers[m[1]].update(dets[m[0], :])
+            self.trackers[m[1]].update(dets[m[0], :], current_frame=self.frame_count)
 
         """
             Second round of associaton by OCR
@@ -361,7 +384,7 @@ class OCSort(object):
                     det_ind, trk_ind = m[0], unmatched_trks[m[1]]
                     if iou_left[m[0], m[1]] < self.iou_threshold:
                         continue
-                    self.trackers[trk_ind].update(dets_second[det_ind, :])
+                    self.trackers[trk_ind].update(dets_second[det_ind, :], current_frame=self.frame_count)
                     to_remove_trk_indices.append(trk_ind)
                 unmatched_trks = np.setdiff1d(unmatched_trks, np.array(to_remove_trk_indices))
 
@@ -383,14 +406,14 @@ class OCSort(object):
                     det_ind, trk_ind = unmatched_dets[m[0]], unmatched_trks[m[1]]
                     if iou_left[m[0], m[1]] < self.iou_threshold:
                         continue
-                    self.trackers[trk_ind].update(dets[det_ind, :])
+                    self.trackers[trk_ind].update(dets[det_ind, :], current_frame=self.frame_count)
                     to_remove_det_indices.append(det_ind)
                     to_remove_trk_indices.append(trk_ind)
                 unmatched_dets = np.setdiff1d(unmatched_dets, np.array(to_remove_det_indices))
                 unmatched_trks = np.setdiff1d(unmatched_trks, np.array(to_remove_trk_indices))
 
         for m in unmatched_trks:
-            self.trackers[m].update(None)
+            self.trackers[m].update(None, current_frame=self.frame_count)
 
         # create and initialise new trackers for unmatched detections
         trackers_to_add = []
@@ -407,7 +430,7 @@ class OCSort(object):
 
                 for trk in self.trackers:
                     if (trk.id + 1) == matched_pid:
-                        trk.update(dets[i, :])
+                        trk.update(dets[i, :], current_frame=self.frame_count)
                         matched_tracker_ids.add(matched_pid)
                         # print(f"  {self.abc_cnt}  기존 트래커 {matched_pid} 재사용 - 새 트래커 생성 안함")
                         break
@@ -429,7 +452,10 @@ class OCSort(object):
                     we didn't notice significant difference here
                 """
                 d = trk.last_observation[:4]
-            if (trk.time_since_update < 1) and (trk.hit_streak >= self.min_hits or self.frame_count <= self.min_hits):
+            recent_hits = trk.get_recent_hits(self.frame_count, window_size=5)
+            flexible_condition = recent_hits >= self.min_hits
+
+            if (trk.time_since_update < 1) and (flexible_condition or self.frame_count <= self.min_hits):
                 # +1 as MOT benchmark requires positive
                 # 현재 bbox의 중심점 계산 및 상태 업데이트
                 x1, y1, x2, y2 = d[0], d[1], d[2], d[3]
@@ -451,13 +477,13 @@ class OCSort(object):
                 state_to_remove = removed.id + 1
                 if state_to_remove in self.state:
                     del self.state[state_to_remove]
-                # print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
+                print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
         
         if(len(ret) > 0):
-            # print(f"frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
+            print(f"in ret > 0 frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
             return np.concatenate(ret)
         
-        # print("트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
+        print(f"in ret == 0 frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
         return np.empty((0, 5))
 
     def update_public(self, dets, cates, scores):
