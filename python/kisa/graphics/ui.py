@@ -167,15 +167,14 @@ class MainWindow(QMainWindow):
 
         if self.current_display_frame is not None:
             # 저장할 파일명 생성
-            timestamp_str = time.strftime('%Y%m%d_%H%M%S')
-            filename = f"alert_{event_type}_{person_id}_{timestamp_str}_frame{self.frame_count}.jpg"
+            filename = f"alert_{event_type}_{os.path.splitext(self.src_name)[0]}.jpg"
             
+            root_dir = "alert_frame_save"
             # 저장 디렉토리 생성
-            save_dir = f"alert_{self.src_name}"
-            os.makedirs(save_dir, exist_ok=True)
+            os.makedirs(root_dir, exist_ok=True)
             
             # 이미지 저장
-            save_path = os.path.join(save_dir, filename)
+            save_path = os.path.join(root_dir, filename)
             cv2.imwrite(save_path, self.current_display_frame)
             
             print(f"[ALERT FRAME SAVED] {save_path}")

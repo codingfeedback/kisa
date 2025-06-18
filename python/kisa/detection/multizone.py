@@ -21,13 +21,22 @@ class MultiZoneManager:
         self.parent_start_time = parent_start_time or 0
         self.map_file = map_file
         self.detector = YOLODetector(device=self.device)  # YOLODetector 초기화
+
+        self.is_rtsp = src.startswith("rtsp://")
+
         self._load()
 
     def _load(self):
         print(f"Mulktizon Manager Loading video source: {self.src}")
         try :
-            self.cap = cv2.VideoCapture(self.src)
-            self.fps = self.cap.get(cv2.CAP_PROP_FPS) or 25
+            if self.is_rtsp:
+                self.cap = cv2.VideoCapture(self.src)
+                self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                self.cap.set(cv2.CAP_PROP_FPS, 30)
+            else:
+                self.cap = cv2.VideoCapture(self.src)
+            
+            self.fps = self.cap.get(cv2.CAP_PROP_FPS)  
             self.frame_width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
             self.frame_height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
         except Exception as e:

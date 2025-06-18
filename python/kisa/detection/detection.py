@@ -14,15 +14,15 @@ else:
     BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-# from detection.OC_SORT_tracker import OCSORTTracker
-from detection.DEEP_OC_SORT_tracker import OCSORTTracker
+from detection.OC_SORT_tracker import OCSORTTracker
+# from detection.DEEP_OC_SORT_tracker import OCSORTTracker
 import numpy as np
 
 class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "250609_last_large_withoutcoco.pt"
+            MODEL_NAME = "250618_last_large_without_coco_with_albument.pt"
             model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
         self.device = device
         self.model_path = model_path

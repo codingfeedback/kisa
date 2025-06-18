@@ -77,7 +77,7 @@ class KISA_ALGO:
                         if S["except_cnt"] == 30:
 
                             S["enter_t"] = now
-                            self.alert("LOITERING", pid, now + 10)
+                            self.alert("LOITERING", pid, now + 11)
                             S["loiter_sent"] = True
                             self.except_flag = True
 
@@ -102,18 +102,16 @@ class KISA_ALGO:
                     if not S["inside"]:
                         S["inside"] = True
                         S["enter_t"] = now
-                        self.alert("INTRUSION", pid, now)
+                        self.alert("INTRUSION", pid, now + 1)
                         S["intrusion_sent"] = True
 
                 if not self.except_flag and not S["is_line_cross_from_outside"] and is_area_approach:
                     if bbox_prev is not None:  
                         S["except_cnt"] += 1
-
                         if S["except_cnt"] == 30:
-
                             S["enter_t"] = now
-                            self.alert("LOITERING", pid, now + 10)
-                            S["loiter_sent"] = True
+                            self.alert("INTRUSION", pid, now + 1)
+                            S["intrusion_sent"] = True
                             self.except_flag = True
         
 
@@ -127,5 +125,5 @@ class KISA_ALGO:
                 dwell = now - latest_state["enter_t"]
 
                 if not latest_state.get("loiter_sent", False) and dwell >= LOITER_THRESHOLD:
-                    self.alert("LOITERING", latest_pid, now)
+                    self.alert("LOITERING", latest_pid, now + 1)
                     latest_state["loiter_sent"] = True
