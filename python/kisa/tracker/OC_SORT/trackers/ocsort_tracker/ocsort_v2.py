@@ -141,11 +141,11 @@ class KalmanBoxTracker(object):
             # 새로 추가: 프레임 히스토리 업데이트
             if current_frame is not None:
                 self.frame_history.append(current_frame)
-                print(f"frame history list '1' => {self.frame_history}")
+                # print(f"frame history list '1' => {self.frame_history}")
                 # 최근 window_size 프레임만 유지
                 self.frame_history = [f for f in self.frame_history 
                                     if f >= current_frame - self.window_size + 1]
-                print(f"frame history list '2' => {self.frame_history}")
+                # print(f"frame history list '2' => {self.frame_history}")
             
             self.kf.update(convert_bbox_to_z(bbox))
         else:
@@ -334,7 +334,7 @@ class OCSort(object):
         dets_second = dets[inds_second]  # detections for second matching
         remain_inds = scores > self.det_thresh
         dets = dets[remain_inds]
-        print(f"in ocsort dets => {dets}")
+        # print(f"in ocsort dets => {dets}")
 
         # get predicted locations from existing trackers.
         trks = np.zeros((len(self.trackers), 5))
@@ -480,10 +480,10 @@ class OCSort(object):
                 print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
         
         if(len(ret) > 0):
-            print(f"in ret > 0 frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
+            # print(f"in ret > 0 frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
             return np.concatenate(ret)
         
-        print(f"in ret == 0 frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
+        # print(f"in ret == 0 frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
         return np.empty((0, 5))
 
     def update_public(self, dets, cates, scores):

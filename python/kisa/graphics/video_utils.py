@@ -8,7 +8,6 @@ from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from utils.sa_writer import save_sa_xml
 from detection.multizone import MultiZoneManager
-from controller.editor import Editor    
 from graphics.config import VIDEO_DIR, MAP_DIR, VERSION
 from detection.detection import YOLODetector
 from graphics.draw_utils import reset_draw_state
@@ -72,13 +71,6 @@ def open_map_file_by_path(self, file_path):
         QMessageBox.warning(self, "오류", f"영역 정보를 읽을 수 없습니다:\n{file_path}")
         return
     self.zone_manager.set_areas(areas, area_types, self._alert)
-    if self.frame_w and self.frame_h and len(areas) > 0:
-        self.edit_idx = 0
-        self.editor = Editor(
-            frame_size=(self.frame_w, self.frame_h),
-            label_rect=self.video_label.geometry(),
-            points=areas[0].tolist()
-        )
     self.loaded_map_name = os.path.basename(file_path)
     self.loaded_map_path = file_path
     reset_draw_state(self)
@@ -86,13 +78,6 @@ def open_map_file_by_path(self, file_path):
         "\n".join(f"{i+1}. {typ}" for i, typ in enumerate(area_types))
     QMessageBox.information(self, "맵 파일 로드 완료", msg)
 
-# def open_video(self):
-#     last_dir = get_last_dir(self, VIDEO_DIR)
-#     file, _ = QFileDialog.getOpenFileName(
-#         self, "비디오 선택", last_dir, "Videos (*.mp4 *.avi *.mkv *.mov)")
-#     if file:
-#         save_last_dir(self, file, VIDEO_DIR)
-#         load_video(self, file)
 
 # # 📂 버튼   
 def open_video(self):
@@ -291,14 +276,6 @@ def open_map_file(self):
         return
 
     self.zone_manager.set_areas(areas, area_types, self._alert)
-
-    if self.frame_w and self.frame_h and len(areas) > 0:
-        self.edit_idx = 0
-        self.editor = Editor(
-            frame_size=(self.frame_w, self.frame_h),
-            label_rect=self.video_label.geometry(),
-            points=areas[0].tolist()
-        )
     
     self.loaded_map_name = os.path.basename(file)
     self.loaded_map_path = file
@@ -322,7 +299,7 @@ def change_model_file(self):
             else:
                 self.zone_manager.detector = YOLODetector(model_path=file)
         else:
-            self.det = YOLODetector(model_path=file)
+            QMessageBox.warning(self, "경고", "zone_manager가 초기화되지 않았습니다.")
     
     
 def save_map_file(self):

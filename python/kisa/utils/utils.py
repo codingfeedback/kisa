@@ -90,7 +90,6 @@ def parse_map_file(map_file):
         if points:
             areas.append(np.array(points))
             area_types.append(area.tag)
-            print(f"Area loaded: {area.tag} with points {points}")
     
     return areas, area_types
 

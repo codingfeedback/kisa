@@ -3,23 +3,11 @@ import cv2, sys, time, os, numpy as np
 import xml.etree.ElementTree as ET
 from PySide6.QtCore import Qt
 from PySide6.QtGui  import  QKeyEvent
-from controller.editor import Editor  
 
 
 # ── keyPressEvent redefinition ────────────────────────────
 def keyPressEvent(self, e: QKeyEvent):
     key = e.key()
-    
-    # Area choice (1, 2, 3)
-    if key in (Qt.Key_1, Qt.Key_2, Qt.Key_3):
-        self.edit_idx = key - Qt.Key_1
-        if self.zone_manager and self.edit_idx < len(self.zone_manager.tracks):
-            area = self.zone_manager.tracks[self.edit_idx].area
-            self.editor = Editor(
-                frame_size=(self.frame_w, self.frame_h),
-                label_rect=self.video_label.geometry(),
-                points=area.tolist()
-            )
             
     # Quit
     if key in (Qt.Key_Escape, Qt.Key_Q):

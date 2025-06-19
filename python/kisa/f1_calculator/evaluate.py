@@ -98,8 +98,8 @@ if __name__ == "__main__":
     dirname = os.path.dirname(os.path.abspath(__file__))
     
     GT_DIR = "dist"
-    SA_DIR = "v9.1_yolov11l_without_coco_for_new_evalset/"
-    SAVE_FILE = "v9.1.csv"
+    SA_DIR = "v11.1_yolov11l_without_coco_with_aug"
+    SAVE_FILE = "v11.1.csv"
     
     gt_path = os.path.normpath(os.path.join(dirname, "../output/GT", GT_DIR))
     sa_path = os.path.normpath(os.path.join(dirname, "../output/SA", SA_DIR))
@@ -109,4 +109,4 @@ if __name__ == "__main__":
     print(f"GT Directory: {gt_path}")
     print(f"SA Directory: {sa_path}")
     print(f"Save Path: {save_path}")
-    # main(GT_DIR, SA_DIR, SAVE_PATH)
+    main(gt_path, sa_path, save_path)

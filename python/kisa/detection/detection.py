@@ -22,7 +22,7 @@ class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "250618_last_large_without_coco_with_albument.pt"
+            MODEL_NAME = "250618_yolov11l_without_coco_with_albumentation_high.pt"
             model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
         self.device = device
         self.model_path = model_path
@@ -50,10 +50,6 @@ class YOLODetector:
         print(f"[YOLODetector] 모델이 변경됨 → {self.model_path}")
 
     def process_frame(self, frame):
-        
-        # height, width = frame.shape[:2]
-
-        # cropped_frame = frame[0:640, width - 640:width]
 
         pre_frame = preprocess_frame(frame) 
         

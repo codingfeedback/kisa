@@ -7,7 +7,6 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                                QHBoxLayout, QLabel, QTextEdit, QPushButton, QFileDialog, QMessageBox)
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
-from controller.editor import Editor
 from graphics.config import VIDEO_DIR, MAP_DIR, VERSION
 from graphics.draw_utils import draw_person, boxed_text, draw_face, activate_draw_area, prompt_and_activate_draw_area, draw_polygon_points
 from graphics.key_func import keyPressEvent, mousePressEvent
@@ -19,17 +18,12 @@ class MainWindow(QMainWindow):
     def __init__(self, src, device="cuda"):
         super().__init__()
         self.device = device
-        self.det = None
-        self.trk = None
-        self.editor = None
         self.zone_manager = None
         self.events = []  # 이벤트 저장
         self.video_src = src
         self.rtsp_files = []
         self.rtsp_map_files = []
         self.current_rtsp_idx = None
-        self.edit_idx = 0
-
         self.current_display_frame = None
         
         # 동영상 폴더 목록 관련
@@ -143,13 +137,7 @@ class MainWindow(QMainWindow):
         self.resize(scr.width(), int(scr.height()*0.9))
         self.setWindowTitle("AI-Cam Zone Monitor")
         self.move(0, 0)
-    
 
-    def _sync_area(self):
-        """Editor → Area(np) → Tracker 동기화, 그리고 화면 갱신"""
-        if self.trk:
-            self.trk.area = self.editor.np_array
-        self.update()           # paintEvent 호출
         
         
     # ── Alarm callback ──
@@ -217,7 +205,6 @@ class MainWindow(QMainWindow):
             return
         
         frame, done = self.zone_manager.update()
-        
         if done:
             self._timer.stop()
             save_events(self)
@@ -229,11 +216,8 @@ class MainWindow(QMainWindow):
                 load_video(self, self.video_list[self.current_video_idx])
             else:
                 load_video(self, self.video_src)
-
         else :
-            if self.trk and self.trk.area is not None and self.trk.area.shape[0] >= 2:
-                cv2.polylines(frame, [self.trk.area.astype(int)], True,
-                    (0, 255, 0), 5, cv2.LINE_AA)
+            pass
         
         
         # 영역 시각화
@@ -243,11 +227,6 @@ class MainWindow(QMainWindow):
 
         if self.frame_w is None:                          # 첫 프레임
             self.frame_h, self.frame_w = frame.shape[:2]
-            self.editor = Editor(
-                frame_size=(self.frame_w, self.frame_h),
-                label_rect=self.video_label.geometry(),
-                points=self.zone_manager.areas[0].tolist() if self.zone_manager.areas else []
-            )
 
 
         # 경고 OSD
@@ -293,13 +272,11 @@ class MainWindow(QMainWindow):
                 f"<b>• Name:</b> {self.src_name}<br>"
                 f"<b>• Size:</b> {self.frame_w}×{self.frame_h}<br>"
                 f"<b>• Frames:</b> {self.frame_count:,}<br>"
-                # f"<b>• FPS:</b> {fps:0.1f}<br>"
                 f"<b>• Time:</b> {elapsed:0.2f}<br>"
                 f"<b>{map_info}</span>"  # map 파일 이름만 출력
                 f"<br>"
                 f"<span style='font-size:12px'>"
                 f"<b>· shortcuts:</b><br>"
-                # f"<b> - '1'=DetectArea, '2'=Loitering, '3'=Intrusion</b><br>"
                 f"<b> - 'A' | 'D' : 100frame Move</b><br>"
                 f"<b> - 'S' | 'F' : 1frame Move  </b><br>"
                 f"<b> - 'Space': Play/Pause, 'Q': Quit</b>"
