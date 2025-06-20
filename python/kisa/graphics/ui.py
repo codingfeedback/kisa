@@ -234,8 +234,8 @@ class MainWindow(QMainWindow):
             cv2.putText(frame, self.warning_text, (50, 100),
                         FONT, 2.0, (0, 0, 255), 4, LINE_AA)
             
-        for trk in self.zone_manager.tracks:
-            for b in trk.last_boxes:  # tracker 내부에서 저장했다면
+        if self.zone_manager.zone_area:
+            for b in self.zone_manager.zone_area.last_boxes:
                 draw_person(self.zone_manager, frame, b)
         
         # ★ 모든 그리기가 완료된 프레임을 저장

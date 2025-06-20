@@ -477,7 +477,7 @@ class OCSort(object):
                 state_to_remove = removed.id + 1
                 if state_to_remove in self.state:
                     del self.state[state_to_remove]
-                print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
+                # print(f"frame_cnt = {self.frame_count} 에서 remove된 트래커 id: {removed.id}, time_since_update: {removed.time_since_update}, last_observation: {removed.last_observation}")
         
         if(len(ret) > 0):
             # print(f"in ret > 0 frame_cnt = {self.frame_count} 에서 트래커 상태:", [(trk.id, trk.time_since_update) for trk in self.trackers])
