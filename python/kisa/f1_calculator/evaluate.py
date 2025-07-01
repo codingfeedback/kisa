@@ -98,8 +98,8 @@ if __name__ == "__main__":
     dirname = os.path.dirname(os.path.abspath(__file__))
     
     GT_DIR = "dist"
-    SA_DIR = "v11.1_yolov11l_without_coco_with_aug"
-    SAVE_FILE = "v11.1.csv"
+    SA_DIR = "v14_finetuned_without_coco_album"
+    SAVE_FILE = "test___________.csv"
     
     gt_path = os.path.normpath(os.path.join(dirname, "../output/GT", GT_DIR))
     sa_path = os.path.normpath(os.path.join(dirname, "../output/SA", SA_DIR))

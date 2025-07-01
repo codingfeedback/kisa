@@ -7,12 +7,10 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                                QHBoxLayout, QLabel, QTextEdit, QPushButton, QFileDialog, QMessageBox)
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
-from graphics.config import VIDEO_DIR, MAP_DIR, VERSION
 from graphics.draw_utils import draw_person, boxed_text, draw_face, activate_draw_area, prompt_and_activate_draw_area, draw_polygon_points
 from graphics.key_func import keyPressEvent, mousePressEvent
 from graphics.video_utils import change_model_file, open_video, open_rtsp, open_rtsp_list, load_video, save_events, init_times, open_map_file, save_map_file
-
-
+from config import VIDEO_DIR, MAP_DIR, VERSION
 
 class MainWindow(QMainWindow):
     def __init__(self, src, device="cuda"):
@@ -286,14 +284,23 @@ class MainWindow(QMainWindow):
 
             
     def closeEvent(self, event):
-        """메인윈도우 종료 시 OpenCV 윈도우도 함께 닫기"""
+        # 1. 타이머 먼저 멈춤
+        if hasattr(self, "_timer") and self._timer.isActive():
+            self._timer.stop()
+        # 2. zone_manager.release()
+        if hasattr(self, "zone_manager") and self.zone_manager:
+            self.zone_manager.release()
+        # 3. OpenCV 창 닫기
         import cv2
         cv2.destroyAllWindows()
         super().closeEvent(event)
             
     def keyPressEvent(self, event):
-        keyPressEvent(self, event)
-        self.video_label.setFocus()
+        try:
+            keyPressEvent(self, event)
+            self.video_label.setFocus()
+        except Exception as e:
+            print(f"[WARNING] keyPressEvent failed: {e}")
         
     def toggle_pause(self):
         self.paused = not self.paused

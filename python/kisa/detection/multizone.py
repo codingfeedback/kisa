@@ -76,6 +76,10 @@ class MultiZoneManager:
         if not hasattr(self, "detector"):
             return None, True  
         
+        if self.cap is None or not self.cap.isOpened():
+            print("[WARNING] cap is already released or not opened")
+            return None, True
+        
         ret, frame = self.cap.read()
         if not ret:
             print(f"[Frame {self.frame_idx}] No more frames to process.")
@@ -124,3 +128,8 @@ class MultiZoneManager:
             KISA_ALGO(alert_cb, area, typ, self.parent_start_time)
             for area, typ in zip(areas, area_types)
         ]
+        
+    def release(self):
+        if self.cap is not None:
+            self.cap.release()
+            self.cap = None

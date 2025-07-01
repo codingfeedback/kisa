@@ -8,9 +8,9 @@ from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from utils.sa_writer import save_sa_xml
 from detection.multizone import MultiZoneManager
-from graphics.config import VIDEO_DIR, MAP_DIR, VERSION
 from detection.detection import YOLODetector
 from graphics.draw_utils import reset_draw_state
+from config import VIDEO_DIR, MAP_DIR, VERSION
 
 
 def get_last_dir(self, kind):
@@ -294,6 +294,7 @@ def change_model_file(self):
     )
     if file:
         if hasattr(self, "zone_manager") and self.zone_manager:
+            self.zone_manager.release()
             if hasattr(self.zone_manager, "detector"):
                 self.zone_manager.detector.load_model(file)
             else:
@@ -367,4 +368,3 @@ def save_map_file(self):
 
     tree.write(save_path, encoding="utf-8", xml_declaration=True)
     QMessageBox.information(self, "완료", f"업데이트된 맵 파일이 저장되었습니다:\n{save_path}")
-    

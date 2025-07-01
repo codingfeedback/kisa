@@ -4,6 +4,8 @@ from pathlib import Path
 import sys
 import cv2
 from opencv.process_frame import preprocess_frame
+from PySide6.QtWidgets import QApplication
+
 
 # frozen 체크
 if getattr(sys, 'frozen', False):
@@ -22,7 +24,7 @@ class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "250618_yolov11l_without_coco_with_albumentation_high.pt"
+            MODEL_NAME = "250619_yolov11l_without_coco_album_finetuned_epo_20.pt"
             model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
         self.device = device
         self.model_path = model_path
@@ -99,4 +101,10 @@ class YOLODetector:
         
 
         cv2.imshow("YOLO Detection Results", display_image)
-        cv2.waitKey(1)  
+        
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord('q'):
+            print("[INFO] 'q' pressed in display window. Exiting from display window.")
+            cv2.destroyAllWindows()
+            QApplication.quit()
+            sys.exit(0)
