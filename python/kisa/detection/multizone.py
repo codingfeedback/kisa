@@ -11,7 +11,8 @@ class MultiZoneManager:
         self.src = src
         self.alert_cb = alert_cb
         self.frame_idx = 0
-        self.tracks = []  # 여러 ZoneTracker 저장
+        self.zone_area = None # areas, area_types 한번에 받아서 kisa_algo에서 처리하게 
+        # self.tracks = []  # 여러 ZoneTracker 저장
         self.areas = []
         self.area_types = []
         self.fps = 25  # 기본 FPS
@@ -59,7 +60,7 @@ class MultiZoneManager:
         else:
             print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
             # return
-
+        
         if not self.areas or not self.area_types:
             print("[ERROR] No ROI loaded.")
             if self.map_file is not None:
@@ -68,9 +69,11 @@ class MultiZoneManager:
                 if not self.areas or not self.area_types:
                     print(f"[ERROR] No ROI loaded from {self.map_file}")
             # return
+        print(f"####Loaded {self.areas} areas with types: {self.area_types}")
 
-        for area, area_type in zip(self.areas, self.area_types):
-            self.tracks.append(KISA_ALGO(self.alert_cb, area, area_type, self.parent_start_time))
+        self.zone_area = KISA_ALGO(self.alert_cb, self.areas, self.area_types, self.parent_start_time)
+        # for area, area_type in zip(self.areas, self.area_types):
+        #     self.tracks.append(KISA_ALGO(self.alert_cb, area, area_type, self.parent_start_time))
 
     def update(self):
         if not hasattr(self, "detector"):
@@ -87,8 +90,10 @@ class MultiZoneManager:
         
         result = self.detector.process_frame(frame)
         
-        for trk in self.tracks:
-            trk.update(result, frame_idx=self.frame_idx, fps=self.fps)
+        if self.zone_area:
+            self.zone_area.update(result, frame_idx=self.frame_idx, fps=self.fps)
+        # for trk in self.tracks:
+        #     trk.update(result, frame_idx=self.frame_idx, fps=self.fps)
         # cv2.imshow("frame", result.orig_img)
         # cv2.waitKey(1)
         self.frame_idx += 1
@@ -124,10 +129,12 @@ class MultiZoneManager:
     def set_areas(self, areas, area_types, alert_cb):
         self.areas = areas
         self.area_types = area_types
-        self.tracks = [
-            KISA_ALGO(alert_cb, area, typ, self.parent_start_time)
-            for area, typ in zip(areas, area_types)
-        ]
+        self.zone_area = KISA_ALGO(alert_cb, areas, area_types, self.parent_start_time)
+        # self.tracks = [
+        #     KISA_ALGO(alert_cb, area, typ, self.parent_start_time)
+        #     for area, typ in zip(areas, area_types)
+        # ]
+
         
     def release(self):
         if self.cap is not None:
