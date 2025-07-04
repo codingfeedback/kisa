@@ -3,8 +3,11 @@ from ultralytics import YOLO
 from pathlib import Path
 import sys
 import cv2
+import numpy as np
 from opencv.process_frame import preprocess_frame
 from PySide6.QtWidgets import QApplication
+from detection.OC_SORT_tracker import OCSORTTracker
+# from detection.DEEP_OC_SORT_tracker import OCSORTTracker
 
 
 # frozen 체크
@@ -15,10 +18,6 @@ else:
     # 평상시 스크립트 위치 기준
     BASE_DIR = Path(__file__).resolve().parent.parent
 
-
-from detection.OC_SORT_tracker import OCSORTTracker
-# from detection.DEEP_OC_SORT_tracker import OCSORTTracker
-import numpy as np
 
 class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
@@ -53,12 +52,10 @@ class YOLODetector:
 
     def process_frame(self, frame):
         
-        # frame_crop = frame[160:520, 640:1280]
-
-        # pre_frame = preprocess_frame(frame) 
+        pre_frame = preprocess_frame(frame) 
         
         results = self.model.predict(
-            source=frame, classes=0, imgsz=480,
+            source=pre_frame, classes=0, imgsz=640,
             conf=0.45, device=self.device, stream=False, verbose=False
         )
 

@@ -3,7 +3,6 @@ import time, cv2, numpy as np
 from .loitering_algo import LoiteringAlgo
 from .intrusion_algo import IntrusionAlgo
 
-LOITER_THRESHOLD = 10.0 # 10초 이상 체류 → 배회
 
 class KISA_ALGO:
     def __init__(self, alert_cb, areas, area_types, parent_start_time):
