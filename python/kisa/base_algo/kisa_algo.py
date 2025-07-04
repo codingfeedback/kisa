@@ -1,0 +1,63 @@
+from collections import defaultdict
+import time, cv2, numpy as np
+from .loitering_algo import LoiteringAlgo
+from .intrusion_algo import IntrusionAlgo
+
+LOITER_THRESHOLD = 10.0 # 10초 이상 체류 → 배회
+
+class KISA_ALGO:
+    def __init__(self, alert_cb, areas, area_types, parent_start_time):
+        # self.start_time = time.time()
+        self.start_time = parent_start_time
+        self.id_map = {} # raw → disp
+        self.next_disp = 1
+        self.hist = defaultdict(list) # disp → [(x,y,t)]
+        self.times = {} # disp → dict
+        self.alert_cb = alert_cb # 콜백(영역명, disp_id)
+        self.alert = alert_cb # MainWindow._alert
+        self.areas = areas # np.ndarray([[x,y]...])
+        self.area_types = area_types
+        self.last_boxes = []
+        self.loitering_active = False
+        self.prev_bboxes = {}  # 사람 ID별 이전 프레임 bbox 저장용
+        self.except_flag = False
+        self.state = defaultdict(lambda: {
+            "inside": False,
+            "enter_t": None,
+            "is_line_cross_from_outside": False,
+            "intrusion_sent": False,
+            "loiter_sent": False,
+            "except_cnt": 0,
+        })
+
+
+    # --------------------------------------------------------
+    def update(self, tracker_res, frame_idx, fps):
+        now = frame_idx / fps
+        self.last_boxes = tracker_res
+        
+        # 1️⃣ 먼저 모든 bbox 정보 수집
+        current_bboxes = {}
+        for b in tracker_res or []:
+            if b is None:
+                continue
+            x1, y1, x2, y2 = map(int, b['bbox'])
+            pid = int(b['track_id'])
+            bbox_polygon = [x1, y1, x2, y2]
+            current_bboxes[pid] = bbox_polygon
+        
+        # 2️⃣ 그다음 area별로 처리
+        for area, area_type in zip(self.areas, self.area_types):
+            for pid, bbox_curr in current_bboxes.items():
+                bbox_prev = self.prev_bboxes.get(pid)
+                
+                if area_type == "Loitering":
+                    self.except_flag = LoiteringAlgo.process(area, pid, bbox_curr, bbox_prev, now, self.state, self.alert, self.except_flag)
+                elif area_type == "Intrusion":
+                    self.except_flag = IntrusionAlgo.process(area, pid, bbox_curr, bbox_prev, now, self.state, self.alert, self.except_flag)
+            
+            if area_type == "Loitering":
+                LoiteringAlgo.post_process(area, now, self.state, self.alert)
+        
+        # 4️⃣ 마지막에 한 번만 업데이트
+        self.prev_bboxes.update(current_bboxes)

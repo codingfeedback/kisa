@@ -31,7 +31,7 @@ class YOLODetector:
         self.tracker = OCSORTTracker()
         # self.tracker = DEEPSORTTracker()
         print(f"[YOLODetector] 현재 로드된 모델: {self.model_path}")
-        self._warmup_model()
+        # self._warmup_model()
         
     def _warmup_model(self):
         """모델과 GPU 메모리 워밍업"""
@@ -50,12 +50,14 @@ class YOLODetector:
         print(f"[YOLODetector] 모델이 변경됨 → {self.model_path}")
 
     def process_frame(self, frame):
+        
+        # frame_crop = frame[160:520, 640:1280]
 
-        pre_frame = preprocess_frame(frame) 
+        # pre_frame = preprocess_frame(frame) 
         
         results = self.model.predict(
-            source=pre_frame, classes=0, imgsz=640,
-            conf=0.2, device=self.device, stream=False, verbose=False
+            source=frame, classes=0, imgsz=480,
+            conf=0.45, device=self.device, stream=False, verbose=False
         )
 
         result = next(iter(results))
@@ -65,11 +67,11 @@ class YOLODetector:
         classes = result.boxes.cls.cpu().numpy()  # (N,)
 
 
-        self.display_yolo_results(pre_frame, bboxes, scores, classes)
+        self.display_yolo_results(frame, bboxes, scores, classes)
 
         dets = np.concatenate([bboxes, scores[:, None]], axis=1)  
-        img_info = frame.shape[:2] 
-        img_size = frame.shape[:2]  
+        img_info = frame.shape[:2]
+        img_size = frame.shape[:2]
 
         # OC_SORT
         tracks = self.tracker.update(dets, img_info, img_size)
@@ -94,8 +96,8 @@ class YOLODetector:
 
                 cv2.rectangle(display_image, (int(x1), int(y1)), (int(x2), int(y2)), (0, 255, 0), 2)  # 초록색 사각형
                 
-                label = f"Class: {int(cls)}, Conf: {score:.2f}"
-                cv2.putText(display_image, label, (int(x1), int(y1)-10), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (0, 255, 0), 2)
+                label = f"Conf: {score:.2f}"
+                cv2.putText(display_image, label, (int(x1), int(y1)-10), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 255, 0), 1)
         
 
         cv2.imshow("YOLO Detection Results", display_image)

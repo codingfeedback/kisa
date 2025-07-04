@@ -77,8 +77,9 @@ def parse_map_file(map_file):
     areas = []
     area_types = []
 
-    # DetectArea와 Loitering만 처리
-    for area in root.findall('.//DetectArea') + root.findall('.//Loitering') + root.findall('.//Intrusion'):
+    for area in root.findall('.//DetectArea') + root.findall('.//Loitering') + root.findall('.//Intrusion') \
+                                + root.findall('.//PeopleCountingA') + root.findall('.//PeopleCountingB') \
+                                + root.findall('.//Queueing'):
         points = []
         for point in area.findall('Point'):
             if point.text and ',' in point.text:

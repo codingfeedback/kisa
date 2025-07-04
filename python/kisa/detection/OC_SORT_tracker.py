@@ -5,11 +5,11 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tracker.OC_SORT.trackers.ocsort_tracker.ocsort_v2 import OCSort
+from tracker.OC_SORT.trackers.ocsort_tracker.ocsort import OCSort
 
 class OCSORTTracker:
     def __init__(self, det_thresh=0.2):
-        self.tracker = OCSort(det_thresh, max_age=60, min_hits=2, 
+        self.tracker = OCSort(det_thresh, max_age=30, min_hits=3, 
         iou_threshold=0.3, delta_t=3, asso_func="ciou", inertia=0.2, use_byte=True)
 
     def update(self, detections, img_info=None, img_size=None):

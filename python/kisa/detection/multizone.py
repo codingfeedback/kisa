@@ -1,5 +1,6 @@
 from detection.detection import YOLODetector
-from detection.kisa_algo import KISA_ALGO
+# from detection.kisa_algo_LOI_INT import KISA_ALGO
+from base_algo.kisa_algo import KISA_ALGO
 from utils.utils import parse_map_file
 from shapely.geometry import Polygon
 import os
