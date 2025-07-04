@@ -1,12 +1,14 @@
 from collections import defaultdict
 import time, cv2, numpy as np
 from utils.utils import calculate_intersection_ratio, determine_bbox_movement_with_crossing, except_situation_func
+from config import LOITER_THRESHOLD, IOU_MATCH_THERSHOLD, EXCEPT_FRAME_COUNT, SA_TIME_OFFSET
 
-LOITER_THRESHOLD = 10.0 # 10초 이상 체류 → 배회
+
 
 class KISA_ALGO:
     def __init__(self, alert_cb, areas, area_types, parent_start_time):
         # self.start_time = time.time()
+
         self.start_time = parent_start_time
         self.id_map = {} # raw → disp
         self.next_disp = 1
@@ -43,6 +45,7 @@ class KISA_ALGO:
             x1, y1, x2, y2 = map(int, b['bbox'])
             pid = int(b['track_id'])
             bbox_polygon = [x1, y1, x2, y2]
+            
             current_bboxes[pid] = bbox_polygon
         
         # 2️⃣ 그다음 area별로 처리
@@ -87,7 +90,7 @@ class KISA_ALGO:
                         if not S["inside"]:
                             S["inside"] = True
                             S["enter_t"] = now
-                            self.alert("INTRUSION", pid, now + 1)
+                            self.alert("INTRUSION", pid, now + SA_TIME_OFFSET)
                             S["intrusion_sent"] = True
                             self.except_flag = True
                     
@@ -112,5 +115,7 @@ class KISA_ALGO:
                         self.alert("LOITERING", latest_pid, now + 1)
                         latest_state["loiter_sent"] = True
         
+
         # 4️⃣ 마지막에 한 번만 업데이트
         self.prev_bboxes.update(current_bboxes)
+

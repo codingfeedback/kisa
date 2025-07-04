@@ -1,8 +1,7 @@
 from collections import defaultdict
 import time, cv2, numpy as np
 from utils.utils import calculate_intersection_ratio, determine_bbox_movement_with_crossing, except_situation_func
-
-LOITER_THRESHOLD = 10.0 # 10초 이상 체류 → 배회
+from config import LOITER_THRESHOLD, IOU_MATCH_THERSHOLD, FRAME_COUNT
 
 class KISA_ALGO:
     def __init__(self, alert_cb, area_poly, area_type, parent_start_time):
@@ -65,9 +64,9 @@ class KISA_ALGO:
             # 이유 : intrusion영역이 가끔 매우 좁게 나오는경우가 있어서 0.95값을 충족하지 못할때가 있음.
             # 결과 : 아예 값을 낮춰버리고 GT파일보다 일찍 울리게끔 한 다음 start_time에 4초 더해서 값 최대한 맞추기
             if self.area_type == "Loitering":
-                is_area_approach = 0.95 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
+                is_area_approach = IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
             elif self.area_type == "Intrusion":
-                is_area_approach = 0.95 <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
+                is_area_approach = IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_polygon, self.area) <= 1.0
             
             # --- 배회(Loitering) 진입 | 이탈 ---
             if self.area_type == "Loitering":

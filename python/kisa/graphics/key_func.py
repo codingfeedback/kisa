@@ -3,14 +3,18 @@ import cv2, sys, time, os, numpy as np
 import xml.etree.ElementTree as ET
 from PySide6.QtCore import Qt
 from PySide6.QtGui  import  QKeyEvent
+from PySide6.QtWidgets import QApplication
 
 
 # ── keyPressEvent redefinition ────────────────────────────
 def keyPressEvent(self, e: QKeyEvent):
+    if not self or not hasattr(self, "isVisible") or not self.isVisible():
+        return  # 창이 이미 닫혔으면 무시
     key = e.key()
             
     # Quit
     if key in (Qt.Key_Escape, Qt.Key_Q):
+        cv2.destroyAllWindows()
         self.close()
         return
     

@@ -55,7 +55,7 @@ def draw_person(self, f, box):
 
         # --- 메인 트래커가 없으면 종료 ---
         main_trk = self.zone_area if hasattr(self, 'zone_area') else None
-
+        
         if not main_trk:
             return
 

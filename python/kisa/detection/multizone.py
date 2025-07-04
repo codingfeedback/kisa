@@ -61,7 +61,7 @@ class MultiZoneManager:
         else:
             print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
             # return
-
+        
         if not self.areas or not self.area_types:
             print("[ERROR] No ROI loaded.")
             if self.map_file is not None:
@@ -70,6 +70,7 @@ class MultiZoneManager:
                 if not self.areas or not self.area_types:
                     print(f"[ERROR] No ROI loaded from {self.map_file}")
             # return
+        print(f"####Loaded {self.areas} areas with types: {self.area_types}")
 
         self.zone_area = KISA_ALGO(self.alert_cb, self.areas, self.area_types, self.parent_start_time)
         # for area, area_type in zip(self.areas, self.area_types):
@@ -78,6 +79,10 @@ class MultiZoneManager:
     def update(self):
         if not hasattr(self, "detector"):
             return None, True  
+        
+        if self.cap is None or not self.cap.isOpened():
+            print("[WARNING] cap is already released or not opened")
+            return None, True
         
         ret, frame = self.cap.read()
         if not ret:
@@ -130,3 +135,9 @@ class MultiZoneManager:
         #     KISA_ALGO(alert_cb, area, typ, self.parent_start_time)
         #     for area, typ in zip(areas, area_types)
         # ]
+
+        
+    def release(self):
+        if self.cap is not None:
+            self.cap.release()
+            self.cap = None
