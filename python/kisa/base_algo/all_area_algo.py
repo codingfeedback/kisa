@@ -2,9 +2,13 @@ from abc import ABC, abstractmethod
 
 class AllAreaAlgo(ABC):
     @abstractmethod
-    def process(self, area, pid, bbox_curr, bbox_prev, now, state, alert_callback, except_flag):
+    def process(self, area, area_type, pid, bbox_curr, bbox_prev, now, state, alert_callback, except_flag):
         pass
 
+    @abstractmethod
+    def marketing_process(self, areas, area_types, pid):
+        pass
+    
     @abstractmethod
     def post_process(self, now, state, alert_callback):
         pass

@@ -70,7 +70,6 @@ class MultiZoneManager:
                 if not self.areas or not self.area_types:
                     print(f"[ERROR] No ROI loaded from {self.map_file}")
             # return
-        print(f"####Loaded {self.areas} areas with types: {self.area_types}")
 
         self.zone_area = KISA_ALGO(self.alert_cb, self.areas, self.area_types, self.parent_start_time)
         # for area, area_type in zip(self.areas, self.area_types):
@@ -120,9 +119,9 @@ class MultiZoneManager:
             # text_y = int((area[0][1] + area[2][1] + text_size[1]) / 2)
             cv2.putText(frame, text, (mid_x, mid_y), cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2, cv2.LINE_AA)
 
-            # DetectArea가 아닐 때만 세로선 그리기
-            if area_type != "DetectArea":
-                cv2.line(frame, (mid_x, top_y), (mid_x, bottom_y), color, 2)
+            # # DetectArea가 아닐 때만 세로선 그리기
+            # if area_type != "DetectArea":
+            #     cv2.line(frame, (mid_x, top_y), (mid_x, bottom_y), color, 2)
                 
         return frame
     

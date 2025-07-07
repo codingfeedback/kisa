@@ -7,7 +7,7 @@ class LoiteringAlgo(AllAreaAlgo):
     배회 영역 처리
     """
     @staticmethod
-    def process(area, pid, bbox_curr, bbox_prev, now, state, alert_callback, except_flag):
+    def process(area, area_type, pid, bbox_curr, bbox_prev, now, state, alert_callback, except_flag):
         S = state[pid]
         is_area_approach = IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_curr, area) <= 1.0
         is_area_approach_except = EXCEPT_IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_curr, area) <= 1.0
