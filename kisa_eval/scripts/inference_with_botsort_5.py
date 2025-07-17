@@ -3,17 +3,16 @@
 2. last modify from team leader
 
 """
-
+import warnings
+warnings.filterwarnings("ignore", category=DeprecationWarning)
 
 import os
 import sys
 import time
 import cv2
 import numpy as np
-# import tkinter as tk
 from ultralytics import YOLO
 import argparse
-# from PySide2.QtWidgets import QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel
 from PySide2.QtWidgets import (
     QApplication, QMainWindow, QWidget,
     QVBoxLayout, QHBoxLayout, QLabel,
@@ -21,7 +20,7 @@ from PySide2.QtWidgets import (
 )
 
 from PySide2.QtCore    import QTimer, Qt
-from PySide2.QtGui     import QImage, QPixmap, QKeyEvent
+from PySide2.QtGui     import QImage, QPixmap, QKeyEvent, QGuiApplication
 import logging
 logging.getLogger("ultralytics").setLevel(logging.WARNING)
 # ─── HELPERS ─────────────────────────────────────────────────────────────────
@@ -32,7 +31,7 @@ logging.getLogger("ultralytics").setLevel(logging.WARNING)
 #     return w, h
 
 def get_screen_size():
-    screen = QDesktopWidget().screenGeometry()
+    screen = QGuiApplication.primaryScreen().geometry()
     return screen.width(), screen.height()
 
 def frac_to_pixels(frac, w, h):
@@ -69,8 +68,13 @@ def raised(poly,dy):
 cv2.setLogLevel(1)
 os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp"
 # MODEL_PATH = "../weights/person_face_yolo11m.pt"
-MODEL_PATH = r"../weights/172.30.1.13/yolo11m_coco_bdd_llv_robo_epoch24.pt"
-RTSP_URL   = "rtsp://admin:admin%233333@192.168.1.1:554/Streaming/Channels/102"
+# MODEL_PATH = r"../weights/172.30.1.13/yolo11m_coco_bdd_llv_robo_epoch24.pt"
+MODEL_PATH = r"../../python/kisa/weights/250609_last_large_withoutcoco.pt"
+# RTSP_URL   = "rtsp://admin:admin%233333@192.168.1.1:554/Streaming/Channels/102"
+RTSP_URL   = "rtsp://admin:admin%233333@172.30.1.109:554/Streaming/Channels/102"
+# RTSP_URL   = "rtsp://admin:admin%233333@172.30.1.104:554/live/ch00_0"
+
+
 
 # UI Colours (BGR) – fresh, high‑contrast neon palette
 AREA1_CLR_FLOOR = (102,   0, 255)   # electric violet
@@ -101,20 +105,35 @@ ENTER_THRESH = 6    # require 3 full frames inside before counting an “IN”
 #     [3833, 1456]
 # ], dtype=np.int32)
 
-Area_A_Polygon = np.array([
-    [3675, 2160], # left bottom
-    [1716, 1374], # left top
-    [2900, 1218],  # right top
-    [3833, 1456]
-], dtype=np.int32)
-
 # Top_Polygon_Area_A1 = raised(Area_A1_Polygon, POLY_RAISE)
 # Top_Polygon_Area_A2 = raised(Area_A2_Polygon, POLY_RAISE)
 # Area1_faces = get_faces(Area_A1_Polygon, Top_Polygon_Area_A1)
 # Area2_faces = get_faces(Area_A2_Polygon, Top_Polygon_Area_A2)
 
-Top_Polygon_Area_A = raised(Area_A_Polygon, POLY_RAISE)
-Area_faces = get_faces(Area_A_Polygon, Top_Polygon_Area_A)
+### ROI clockwise ###
+Area_A_Polygon = np.array([
+    [0, 1400], # left bottom
+    [800, 1000], # left top
+    [2900, 1100],  # right top
+    [2100, 2000]   # right bottom
+], dtype=np.int32)
+
+Area_B_Polygon = np.array([
+    [0, 2160], # left bottom
+    [0, 1400], # left top
+    [2100, 2000],  # right top
+    [2000, 2160]   # right bottom
+], dtype=np.int32)
+
+
+### 3D prism ###
+# Top_Polygon_Area_A = raised(Area_A_Polygon, POLY_RAISE)
+# AreaA_faces = get_faces(Area_A_Polygon, Top_Polygon_Area_A)
+AreaA_faces = [Area_A_Polygon]
+
+# Top_Polygon_Area_B = raised(Area_B_Polygon, POLY_RAISE)
+# AreaB_faces = get_faces(Area_B_Polygon, Top_Polygon_Area_B)
+AreaB_faces = [Area_B_Polygon]
 
 # Drawing constants
 FONT     = cv2.FONT_HERSHEY_SIMPLEX
@@ -164,12 +183,18 @@ def draw_area_prisms(frame):
     # for f in Area1_faces: frame=neon_fill(frame,f,AREA1_CLR_FLOOR,0.08)
     # cv2.polylines(frame,[Area_A1_Polygon],True,AREA1_CLR_FLOOR,2,LINE_AA)
     # cv2.polylines(frame,[Top_Polygon_Area_A1],True,AREA1_CLR_TOP,2,LINE_AA)
+
     # for f in Area2_faces: frame=neon_fill(frame,f,AREA2_CLR_FLOOR,0.08)
     # cv2.polylines(frame,[Area_A2_Polygon],True,AREA2_CLR_FLOOR,2,LINE_AA)
     # cv2.polylines(frame,[Top_Polygon_Area_A2],True,AREA2_CLR_TOP,2,LINE_AA)
-    for f in Area_faces: frame=neon_fill(frame,f,AREA1_CLR_FLOOR,0.08)
+
+    for f in AreaA_faces: frame=neon_fill(frame,f,AREA1_CLR_FLOOR,0.08)
     cv2.polylines(frame,[Area_A_Polygon],True,AREA1_CLR_FLOOR,2,LINE_AA)
-    cv2.polylines(frame,[Top_Polygon_Area_A],True,AREA1_CLR_TOP,2,LINE_AA)
+    # cv2.polylines(frame,[Top_Polygon_Area_A],True,AREA1_CLR_TOP,2,LINE_AA)
+
+    for f in AreaB_faces: frame=neon_fill(frame,f,AREA2_CLR_FLOOR,0.08)
+    cv2.polylines(frame,[Area_B_Polygon],True,AREA2_CLR_FLOOR,2,LINE_AA)
+    # cv2.polylines(frame,[Top_Polygon_Area_B],True,AREA2_CLR_TOP,2,LINE_AA)
     return frame
 
 def format_duration_ms(seconds):
@@ -188,10 +213,13 @@ def draw_3d_box(frame,x1,y1,x2,y2,color):
     glow=frame.copy(); cv2.rectangle(glow,(x1,y1),(x2,y2),color,-1)
     cv2.addWeighted(glow,0.15,frame,0.85,0,dst=frame)
 
-    
+
 
 def draw_person(frame, box):
     global next_person_id
+    if box.id is None:
+        print("[WARN] box.id is None. Skipping this box.")
+        return
     raw_id = int(box.id)
     # assign a small ID
     if raw_id not in person_id_map:
@@ -201,7 +229,7 @@ def draw_person(frame, box):
             'area2_acc':0.0, 'area2_entry':None,
             'missed': 0, # count missed frames
             'inside1': 0,    # count consecutive frames in Area 1
-            'inside2': 0,    # count consecutive frames in Area 2 
+            'inside2': 0,    # count consecutive frames in Area 2
         }
         points_history[next_person_id] = []
         next_person_id += 1
@@ -209,34 +237,35 @@ def draw_person(frame, box):
 
     x1,y1,x2,y2 = map(int, box.xyxy.cpu().numpy()[0])
     in1=cv2.pointPolygonTest(Area_A_Polygon,(x1,y2),False)>=0
+    in2=cv2.pointPolygonTest(Area_B_Polygon,(x1,y2),False)>=0
     color = PERSON_IN_A1 if in1 else PERSON_BASE_CLR
 
     # Get bottom center point
-    cx = (x1 + x2) // 2 
+    cx = (x1 + x2) // 2
     cy = y2 - 20
     now = time.time()
-    
+
     # Add new point
     points_history[disp_id].append((cx, cy, now))
-    
+
     # Remove old points (keep last 2 seconds)
     points_history[disp_id] = [
-        (x, y, t) for x, y, t in points_history[disp_id] 
+        (x, y, t) for x, y, t in points_history[disp_id]
         if now - t < 5.0
     ]
 
     # Get track color based on display ID (cycle through 10 colors)
     track_color = TRACK_COLORS[(disp_id - 1) % len(TRACK_COLORS)]
-    
+
     # Draw lines between points
     for i in range(1, len(points_history[disp_id])):
         prev_x, prev_y, prev_t = points_history[disp_id][i-1]
         curr_x, curr_y, curr_t = points_history[disp_id][i]
-        
+
         # Calculate alpha based on time
         alpha = 1.0 - (now - curr_t) / 5.0
         line_color = tuple(int(c * alpha) for c in track_color)
-        
+
         # Draw line
         cv2.line(frame, (prev_x, prev_y), (curr_x, curr_y), line_color, 8, LINE_AA)
 
@@ -249,7 +278,9 @@ def draw_person(frame, box):
     now = time.time()
     a1 = rec['area1_acc'] + (now - rec['area1_entry'] if rec['area1_entry'] else 0)
     a2 = rec['area2_acc'] + (now - rec['area2_entry'] if rec['area2_entry'] else 0)
+    conf = float(box.conf) if hasattr(box, 'conf') else 0.0
     label = f"P{disp_id}\nA1:{format_duration_ms(a1)}s\nA2:{format_duration_ms(a2)}s"
+    # label = f"P{disp_id} conf:{conf:.2f}\nA1:{format_duration_ms(a1)}s\nA2:{format_duration_ms(a2)}s"  ##confidence
     lines = label.split("\n")
 
     # measure each line
@@ -293,7 +324,6 @@ def draw_person(frame, box):
 def update_timers(boxes, shape):
     """For each person box, update entry/exit timestamps for area1 & area2."""
 
-    
     area1_status["now"].clear()
     area2_status["now"].clear()
     # # reset instantaneous in‐zone sets each frame
@@ -315,7 +345,7 @@ def update_timers(boxes, shape):
         x1,y1,x2,y2 = map(int, box.xyxy.cpu().numpy()[0])
         cx,cy = x1, y2
         in1 = is_inside_polygon(Area_A_Polygon, cx, cy)
-        in2 = is_inside_polygon(Area_A_Polygon, cx, cy)
+        in2 = is_inside_polygon(Area_B_Polygon, cx, cy)
 
         # area1
         if in1:
@@ -325,7 +355,7 @@ def update_timers(boxes, shape):
                 rec['area1_entry'] = now
                 area1_status["in"] += 1
                 rec['inside1'] = 0  # reset counter after entering
-                
+
         else:
             rec['inside1'] = 0
             if rec['area1_entry'] is not None:
@@ -338,7 +368,7 @@ def update_timers(boxes, shape):
         # area2
         if in2:
             rec['inside2'] += 1
-            if rec['inside2'] >= ENTER_THRESH and rec['area2_entry'] is None:  
+            if rec['inside2'] >= ENTER_THRESH and rec['area2_entry'] is None:
                 rec['area2_entry'] = now
                 area2_status["in"] += 1
                 rec['inside2'] = 0  # reset counter after entering
@@ -351,11 +381,11 @@ def update_timers(boxes, shape):
 
         seen.add(raw)
         rec['missed'] = 0
-        
+
     # snapshot previous frame's "now"
     prev_now1 = area1_status["now"].copy()
     prev_now2 = area2_status["now"].copy()
-    
+
 
     # for any person not seen this frame, finalize their timers if they were in an area
     for raw, disp in person_id_map.items():
@@ -375,9 +405,9 @@ def update_timers(boxes, shape):
                 area2_status["out"] += 1
             # reset missed so we only fire this once per real exit
             rec['missed'] = 0
-            
-            
-    
+
+
+
     # update IN/OUT/NOW stats
     area1_status["now"].clear()
     area2_status["now"].clear()
@@ -391,32 +421,32 @@ def update_timers(boxes, shape):
         if rec["area1_entry"]:
             area1_status["now"].add(disp_id)
         # elif disp_id in prev_now1 and rec['missed'] >= MISSING_THRESH:
-        #     area1_status["out"] += 1     
+        #     area1_status["out"] += 1
 
         if rec["area2_entry"]:
             area2_status["now"].add(disp_id)
         # elif disp_id in prev_now2 and rec['missed'] >= MISSING_THRESH:
-        #     area2_status["out"] += 1     
+        #     area2_status["out"] += 1
 
 # make up the surface ( bottom, top, side faces)
-def get_faces(floor, top):
-    faces = []
-    n = len(floor)
-    # bottom
-    faces.append(floor)
-    # top
-    faces.append(top)
-    # side
-    for i in range(n):
-        next_i = (i + 1) % n
-        side = np.array([
-            floor[i],
-            floor[next_i],
-            top[next_i],
-            top[i]
-        ])
-        faces.append(side)
-    return faces
+# def get_faces(floor, top):
+#     faces = []
+#     n = len(floor)
+#     # bottom
+#     faces.append(floor)
+#     # top
+#     faces.append(top)
+#     # side
+#     for i in range(n):
+#         next_i = (i + 1) % n
+#         side = np.array([
+#             floor[i],
+#             floor[next_i],
+#             top[next_i],
+#             top[i]
+#         ])
+#         faces.append(side)
+#     return faces
 
 # draw transparent surface
 def draw_transparent_faces(frame, faces, color=(0, 255, 255), alpha=0.4):
@@ -451,7 +481,7 @@ def draw_area_stats(frame, frame_width=1920):
         cv2.putText(frame, txt, (x_offset, 60), FONT, 2, color, 3, LINE_AA)
     offset = 30
     half_w = frame_width // 2
-    
+
     section_text(area1_status, "Area1", offset, AREA1_CLR_FLOOR)
     section_text(area2_status, "Area2", half_w+offset, AREA2_CLR_FLOOR)
 
@@ -462,8 +492,8 @@ class MainWindow(QMainWindow):
         self.device = "cuda" if args is None else args.device
         self.stream = YOLO(MODEL_PATH).track(
             source=src, classes=[0,1], imgsz=640,
-            # conf=0.5, device="cuda", persist=True, stream=True
-            conf=0.5, device=self.device, persist=True, stream=True
+            conf=0.45, device="cuda", persist=True, stream=True
+            # conf=0.2, device=self.device, persist=True, stream=True
         )
 
         # video display
@@ -494,8 +524,11 @@ class MainWindow(QMainWindow):
         # first update timers
         update_timers(res.boxes, frame.shape)
         frame = draw_area_prisms(frame)
-        
-        draw_area_stats(frame, frame.shape[1]) 
+        h, w, c = frame.shape
+        # print(f"[INFO] Frame resolution: width {w} x height{h}, Channels: {c}")
+
+
+        draw_area_stats(frame, frame.shape[1])
 
         # draw boxes & timers
         for b in res.boxes:
@@ -517,13 +550,14 @@ class MainWindow(QMainWindow):
         if event.key() in [Qt.Key_Escape, Qt.Key_Q]:
             self.close()
 
+
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     parser = argparse.ArgumentParser()
     g = parser.add_mutually_exclusive_group(required=True)
     g.add_argument("--camera", action="store_true")
     g.add_argument("--video",   type=str)
-    
+
     parser.add_argument("--device", default="cuda", type=str, help="Device to run inference on")
     args = parser.parse_args()
 

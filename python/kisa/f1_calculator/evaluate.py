@@ -96,16 +96,16 @@ def main(gt_dir, sa_dir, save_path):
 
 if __name__ == "__main__":
     dirname = os.path.dirname(os.path.abspath(__file__))
-    
+
     GT_DIR = "dist"
-    SA_DIR = "v14_finetuned_without_coco_album"
-    SAVE_FILE = "test___________.csv"
-    
+    SA_DIR = "v20_finetuned_check_params"
+    SAVE_FILE = "250714_v20_finetuned_check_params.csv"
+
     gt_path = os.path.normpath(os.path.join(dirname, "../output/GT", GT_DIR))
     sa_path = os.path.normpath(os.path.join(dirname, "../output/SA", SA_DIR))
     save_path = os.path.normpath(os.path.join(dirname, "../f1_calculator/f1_score", SAVE_FILE))
-    
-    
+
+
     print(f"GT Directory: {gt_path}")
     print(f"SA Directory: {sa_path}")
     print(f"Save Path: {save_path}")

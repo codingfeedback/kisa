@@ -48,7 +48,7 @@ class KISA_ALGO:
     def update(self, tracker_res, frame_idx, fps):
         now = frame_idx / fps
         self.last_boxes = tracker_res
-        
+
         # 1️⃣ 먼저 모든 bbox 정보 수집
         current_bboxes = {}
         for b in tracker_res or []:
@@ -58,7 +58,7 @@ class KISA_ALGO:
             pid = int(b['track_id'])
             bbox_polygon = [x1, y1, x2, y2]
             current_bboxes[pid] = bbox_polygon
-        
+
         for pid, bbox_curr in current_bboxes.items():
             bbox_prev = self.prev_bboxes.get(pid)
 
@@ -73,10 +73,6 @@ class KISA_ALGO:
                 # 침입
                 elif area_type == "Intrusion":
                     self.except_flag = IntrusionAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, now, self.state, self.alert, self.except_flag)
-                # 마케팅
-                elif area_type in ["PeopleCountingA", "PeopleCountingB", "Queueing"]:
-                    marketing_areas.append(area)
-                    marketing_types.append(area_type)
 
             # 마케팅 영역이 있으면 한 번에 처리
             if marketing_areas:

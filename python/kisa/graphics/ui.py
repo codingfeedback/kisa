@@ -23,7 +23,7 @@ class MainWindow(QMainWindow):
         self.rtsp_map_files = []
         self.current_rtsp_idx = None
         self.current_display_frame = None
-        
+
         # 동영상 폴더 목록 관련
         self.video_list = []
         self.video_list_idx = 0
@@ -41,28 +41,28 @@ class MainWindow(QMainWindow):
         self.last_fps_update = time.time()
         self.src_name = os.path.basename(src) if src else ""
         # ----------------------------------
-        
+
         self.drawing_area = False
         self.drawn_points = []
         self.current_area_tag = None
-        
+
         self._build_ui()
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._next_frame)
 
         if src:
             load_video(self, src)
-        
+
         self.settings_paths = {
                 VIDEO_DIR: os.path.expanduser("~/.aicam_last_video_dir.txt"),
                 MAP_DIR:   os.path.expanduser("~/.aicam_last_map_dir.txt")
             }
-        
-        
+
+
         # 재생/정지 QShortcut 등록
         self.shortcut_pause = QShortcut(QKeySequence(Qt.Key_Space), self)
         self.shortcut_pause.activated.connect(self.toggle_pause)
-        
+
 
 
      # ───────────── UI ─────────────
@@ -71,17 +71,17 @@ class MainWindow(QMainWindow):
         self.video_label.setStyleSheet("background:#2C3E50;")
         self.video_label.setMinimumSize(640, 360)
         self.video_label.mousePressEvent = lambda event: mousePressEvent(self, event)
-        
+
         # ── log area ──
-        self.info = QTextEdit(readOnly=True)                
+        self.info = QTextEdit(readOnly=True)
         self.info.setFixedHeight(200)
         self.info.setStyleSheet("background:#fff;color:#000; padding:8px;font-size:16px;")
-        
+
         # ── Log area ──
         self.log  = QTextEdit(readOnly=True)
         self.log.setStyleSheet("background:#000;color:#fff;"
                                "padding:6px;font-size:16px;")
-        
+
         # ── btn area ──
         btn_rtsp_list   = QPushButton("📋 RTSP LIST")
         btn_rtsp   = QPushButton("📡 RTSP 열기")
@@ -92,7 +92,7 @@ class MainWindow(QMainWindow):
         btn_save_map = QPushButton("💾 영역정보 저장")
         btn_export = QPushButton("⤴ SA 내보내기")
         btn_initial = QPushButton("🔄 초기화")
-    
+
         btn_rtsp_list.clicked.connect(lambda: open_rtsp_list(self))
         btn_rtsp.clicked.connect(lambda: open_rtsp(self))
         btn_model.clicked.connect(lambda: change_model_file(self))
@@ -114,12 +114,12 @@ class MainWindow(QMainWindow):
         rightbox.addWidget(btn_save_map)
         rightbox.addWidget(btn_export)
         rightbox.addWidget(btn_initial)
-        rightbox.addWidget(self.info)          
+        rightbox.addWidget(self.info)
         rightbox.addWidget(self.log, 1)
-        
+
         right = QWidget(); right.setLayout(rightbox)
-        right.setFixedWidth(380)               
-        
+        right.setFixedWidth(380)
+
         # ── Horizontal layout ──
         hbox = QHBoxLayout()
         hbox.addWidget(self.video_label, stretch=3)  # Left side
@@ -136,14 +136,14 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("AI-Cam Zone Monitor")
         self.move(0, 0)
 
-        
-        
+
+
     # ── Alarm callback ──
     def _alert(self, event_type, person_id, timestamp):
         print(f"🔥 [ALERT LOG] 호출됨: {event_type}, ID={person_id}, timestamp={timestamp:.2f}")
         """이벤트 발생 시 호출"""
         self.events = [ev for ev in self.events if ev["event_type"] != event_type]
-        
+
         self.events.append({
             "event_type": event_type,
             "pid": person_id,
@@ -154,15 +154,15 @@ class MainWindow(QMainWindow):
         if self.current_display_frame is not None:
             # 저장할 파일명 생성
             filename = f"alert_{event_type}_{os.path.splitext(self.src_name)[0]}.jpg"
-            
+
             root_dir = "alert_frame_save"
             # 저장 디렉토리 생성
             os.makedirs(root_dir, exist_ok=True)
-            
+
             # 이미지 저장
             save_path = os.path.join(root_dir, filename)
             cv2.imwrite(save_path, self.current_display_frame)
-            
+
             print(f"[ALERT FRAME SAVED] {save_path}")
             self.log.append(f"📸 Alert frame saved: {filename}")
 
@@ -192,16 +192,16 @@ class MainWindow(QMainWindow):
         cursor = self.log.textCursor()
         cursor.movePosition(QTextCursor.Start)
         cursor.insertHtml(f"<span style='color:white'>{full_msg}</span><br>")
-        
+
         print(f"[ALERT] {event_type} triggered for ID {person_id} at {timestamp:.2f}s")
 
-        
+
 
    # ───────────────────────── Frame Loop ─────────────────────────
     def _next_frame(self):
         if not self.zone_manager:
             return
-        
+
         frame, done = self.zone_manager.update()
         if done:
             self._timer.stop()
@@ -216,12 +216,11 @@ class MainWindow(QMainWindow):
                 load_video(self, self.video_src)
         else :
             pass
-        
-        
+
+
         # 영역 시각화
         if self.zone_manager.areas:
             frame = self.zone_manager.draw_rois(frame)
-        
 
         if self.frame_w is None:                          # 첫 프레임
             self.frame_h, self.frame_w = frame.shape[:2]
@@ -231,11 +230,11 @@ class MainWindow(QMainWindow):
         if self.warning_text and time.time() - self.warning_start < self.warning_duration:
             cv2.putText(frame, self.warning_text, (50, 100),
                         FONT, 2.0, (0, 0, 255), 4, LINE_AA)
-            
+
         if self.zone_manager.zone_area:
             for b in self.zone_manager.zone_area.last_boxes:
                 draw_person(self.zone_manager, frame, b)
-        
+
         # ★ 모든 그리기가 완료된 프레임을 저장
         self.current_display_frame = frame.copy()
 
@@ -248,17 +247,17 @@ class MainWindow(QMainWindow):
         if frame is None:
             print("[Error] Failed to load frame. Skipping...")
             return
-        
+
         rgb  = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         qimg = QImage(rgb.data, rgb.shape[1], rgb.shape[0],
                       3*rgb.shape[1], QImage.Format_RGB888)
         self.video_label.setPixmap(QPixmap.fromImage(qimg).scaled(
             self.video_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
-        
+
         map_info = ""
         if hasattr(self, "loaded_map_name"):
             map_info = f"<b>• Map File:</b> {self.loaded_map_name}"
-            
+
 
         # FPS·통계
         self.frame_count += 1
@@ -282,7 +281,7 @@ class MainWindow(QMainWindow):
 
 
 
-            
+
     def closeEvent(self, event):
         # 1. 타이머 먼저 멈춤
         if hasattr(self, "_timer") and self._timer.isActive():
@@ -294,14 +293,14 @@ class MainWindow(QMainWindow):
         import cv2
         cv2.destroyAllWindows()
         super().closeEvent(event)
-            
+
     def keyPressEvent(self, event):
         try:
             keyPressEvent(self, event)
             self.video_label.setFocus()
         except Exception as e:
             print(f"[WARNING] keyPressEvent failed: {e}")
-        
+
     def toggle_pause(self):
         self.paused = not self.paused
         if self.paused:
@@ -310,14 +309,14 @@ class MainWindow(QMainWindow):
         else:
             self._timer.start()
             self.warning_text = ""
-        
-        
 
 
 
 
 
-            
-            
+
+
+
+
 
 

@@ -79,7 +79,7 @@ def open_map_file_by_path(self, file_path):
     QMessageBox.information(self, "맵 파일 로드 완료", msg)
 
 
-# # 📂 버튼   
+# # 📂 버튼
 def open_video(self):
     last_dir = get_last_dir(self, VIDEO_DIR)
     file, _ = QFileDialog.getOpenFileName(
@@ -93,14 +93,14 @@ def open_video(self):
             open_map_file_by_path(self, found_map)
         else:
             print("[INFO] 매칭되는 맵 파일이 없습니다.")
-        
+
 def open_rtsp(self):
     dlg = QDialog(self)
     dlg.setWindowTitle("RTSP 주소 입력")
 
     label = QLabel("RTSP 주소를 입력하세요:")
     line_edit = QLineEdit()
-    line_edit.setMinimumWidth(400)  
+    line_edit.setMinimumWidth(400)
 
     buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
     buttons.accepted.connect(dlg.accept)
@@ -117,7 +117,7 @@ def open_rtsp(self):
         if url:
             self.video_src = url
             load_video(self, url)
-            
+
 
 def next_rtsp_idx(self):
     if self.current_rtsp_idx is None:
@@ -170,7 +170,7 @@ def set_video_list(self, video_files):
 
 
 def load_video(self, video_path: str):
-    
+
     self.frame_count=0
     self.start_time = time.time()
     self.video_src = video_path
@@ -186,7 +186,7 @@ def load_video(self, video_path: str):
         self.zone_manager = MultiZoneManager(video_path, self.device, self._alert, self.start_time, self.rtsp_map_files[self.current_rtsp_idx])
     else:
         self.zone_manager = MultiZoneManager(video_path, self.device, self._alert, self.start_time)
-    
+
     next_rtsp_idx(self)
 
     if self.zone_manager.frame_width and self.zone_manager.frame_height:
@@ -194,8 +194,8 @@ def load_video(self, video_path: str):
         self.frame_h = int(self.zone_manager.frame_height)
     self.src_name = os.path.basename(video_path) if not video_path.startswith("http") else video_path
     self._timer.start()
-    
-    
+
+
 def save_events(self):
     if not hasattr(self, "video_src"):
         QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
@@ -205,14 +205,14 @@ def save_events(self):
 
     sa_events = []
     event_map = {}  # pid → (start_time, class_name)
-    
+
     if not self.events:
         print("⚠ 이벤트 없음 → SA 강제 생성")
         sa_events.append({
                 "class": "NONE",
                 "start_time_sec": 0,
                 "duration_sec": 0
-            })      
+            })
 
     for event in self.events:
         pid = event["pid"]
@@ -240,29 +240,29 @@ def save_events(self):
             "start_time_sec": start_time,
             "duration_sec": 0
         })
-    
+
     ####### Save results modified by config.py
     output_dir = f"output/SA/{VERSION}"
     os.makedirs(output_dir, exist_ok=True)
-    
-    xml_fname = f"{self.src_name}_sa.xml"
+
     try:
         xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
     except Exception as e:
         print(f"Error: {e}")
         xml_fname = f"{self.src_name}_sa.xml"
-        
+    filename = xml_fname.replace(".mp4", ".xml")
+
     sa_path = os.path.join(output_dir, xml_fname)
     print(f"######## SA EVNETS={sa_events}")
-    save_sa_xml(self.video_src, sa_events, sa_path)
+    save_sa_xml(filename, sa_events, sa_path)
     print(f"✔ SA 생성 완료: {sa_path}")
-    
-    
+
+
 def init_times(self):
     self._timer.stop()
     save_events(self)
     load_video(self, self.video_src)
-    
+
 
 def open_map_file(self):
     last_dir = get_last_dir(self, MAP_DIR)
@@ -276,18 +276,18 @@ def open_map_file(self):
         return
 
     self.zone_manager.set_areas(areas, area_types, self._alert)
-    
+
     self.loaded_map_name = os.path.basename(file)
     self.loaded_map_path = file
-    
+
     # draw_points **초기화**
     reset_draw_state(self)
-    
+
     msg = f"{os.path.basename(file)}에서 {len(areas)}개 영역 로드됨\n\n" + \
         "\n".join(f"{i+1}. {typ}" for i, typ in enumerate(area_types))
     QMessageBox.information(self, "맵 파일 로드 완료", msg)
-    
-    
+
+
 def change_model_file(self):
     file, _ = QFileDialog.getOpenFileName(
         self, "YOLO 모델 파일 선택", "./weights", "YOLO 모델 (*.pt *.onnx *.pth)"
@@ -301,8 +301,8 @@ def change_model_file(self):
                 self.zone_manager.detector = YOLODetector(model_path=file)
         else:
             QMessageBox.warning(self, "경고", "zone_manager가 초기화되지 않았습니다.")
-    
-    
+
+
 def save_map_file(self):
     # 1. 파일과 드로우 정보 체크
     if not hasattr(self, 'loaded_map_path') or not self.loaded_map_path:
