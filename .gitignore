@@ -754,6 +754,9 @@ trt_lpr/
 new_onnx/
 hooks/
 lfs/
+*lhs*
+eval/
+*inference_with_botsort_5*
 
 # weights/
 *.pt

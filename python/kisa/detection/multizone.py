@@ -6,13 +6,15 @@ from shapely.geometry import Polygon
 import os
 import cv2
 
+
+
 class MultiZoneManager:
     def __init__(self, src, device="cuda", alert_cb=None, parent_start_time=None, map_file=None):
         self.device = device
         self.src = src
         self.alert_cb = alert_cb
         self.frame_idx = 0
-        self.zone_area = None # areas, area_types 한번에 받아서 kisa_algo에서 처리하게 
+        self.zone_area = None # areas, area_types 한번에 받아서 kisa_algo에서 처리하게
         # self.tracks = []  # 여러 ZoneTracker 저장
         self.areas = []
         self.area_types = []
@@ -37,8 +39,8 @@ class MultiZoneManager:
                 self.cap.set(cv2.CAP_PROP_FPS, 30)
             else:
                 self.cap = cv2.VideoCapture(self.src)
-            
-            self.fps = self.cap.get(cv2.CAP_PROP_FPS)  
+
+            self.fps = self.cap.get(cv2.CAP_PROP_FPS)
             self.frame_width = self.cap.get(cv2.CAP_PROP_FRAME_WIDTH)
             self.frame_height = self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
         except Exception as e:
@@ -50,7 +52,7 @@ class MultiZoneManager:
         base_path = os.path.splitext(self.src)[0]
         map_path = base_path + ".map"
         xml_path = base_path + ".xml"
-        
+
                 # .map → .xml 순으로 시도
         if os.path.exists(map_path):
             self.areas, self.area_types = parse_map_file(map_path)
@@ -61,7 +63,7 @@ class MultiZoneManager:
         else:
             print(f"[ERROR] ROI file not found: {map_path} or {xml_path}")
             # return
-        
+
         if not self.areas or not self.area_types:
             print("[ERROR] No ROI loaded.")
             if self.map_file is not None:
@@ -77,19 +79,19 @@ class MultiZoneManager:
 
     def update(self):
         if not hasattr(self, "detector"):
-            return None, True  
-        
+            return None, True
+
         if self.cap is None or not self.cap.isOpened():
             print("[WARNING] cap is already released or not opened")
             return None, True
-        
+
         ret, frame = self.cap.read()
         if not ret:
             print(f"[Frame {self.frame_idx}] No more frames to process.")
             return None, True
-        
+
         result = self.detector.process_frame(frame)
-        
+
         if self.zone_area:
             self.zone_area.update(result, frame_idx=self.frame_idx, fps=self.fps)
         # for trk in self.tracks:
@@ -122,10 +124,10 @@ class MultiZoneManager:
             # # DetectArea가 아닐 때만 세로선 그리기
             # if area_type != "DetectArea":
             #     cv2.line(frame, (mid_x, top_y), (mid_x, bottom_y), color, 2)
-                
+
         return frame
-    
-        
+
+
     def set_areas(self, areas, area_types, alert_cb):
         self.areas = areas
         self.area_types = area_types
@@ -135,7 +137,7 @@ class MultiZoneManager:
         #     for area, typ in zip(areas, area_types)
         # ]
 
-        
+
     def release(self):
         if self.cap is not None:
             self.cap.release()

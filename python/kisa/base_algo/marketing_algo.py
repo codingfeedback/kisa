@@ -1,5 +1,6 @@
 from .all_area_algo import AllAreaAlgo
 from utils.utils import calculate_intersection_ratio, determine_bbox_movement_with_crossing
+from config import IOU_MATCH_THERSHOLD, OUT_MATCH_THRESHOLD
 
 class MarketingAlgo(AllAreaAlgo):
     """
@@ -69,8 +70,8 @@ class MarketingAlgo(AllAreaAlgo):
             print(f"{pid} : IN || in_count : {MarketingAlgo.IN_COUNT}")
     
         if Queue_area is not None:
-            in_queue_area = 0.95 <= calculate_intersection_ratio(bbox_curr, area)
-            out_queue_area = calculate_intersection_ratio(bbox_curr, area) <= 0.05
+            in_queue_area = IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_curr, area)
+            out_queue_area = calculate_intersection_ratio(bbox_curr, area) <= OUT_MATCH_THRESHOLD
             flag = None
 
             if bbox_prev is not None:

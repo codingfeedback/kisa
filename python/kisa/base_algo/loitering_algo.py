@@ -1,7 +1,6 @@
 from .all_area_algo import AllAreaAlgo
 from utils.utils import calculate_intersection_ratio, determine_bbox_movement_with_crossing
 from config import LOITER_THRESHOLD, IOU_MATCH_THERSHOLD, EXCEPT_IOU_MATCH_THERSHOLD, EXCEPT_FRAME_COUNT, SA_TIME_OFFSET
-
 class LoiteringAlgo(AllAreaAlgo):
     """
     배회 영역 처리
@@ -33,9 +32,9 @@ class LoiteringAlgo(AllAreaAlgo):
                     S["inside"] = True
                     S["enter_t"] = now
                     except_flag = True
-                        
+
         return except_flag
-    
+
     @staticmethod
     def post_process(area, now, state, alert_callback):
         inside_pids = [pid for pid, s in state.items() if s.get("inside", False)]
@@ -43,7 +42,7 @@ class LoiteringAlgo(AllAreaAlgo):
             latest_pid = max(inside_pids, key=lambda pid: state[pid]["enter_t"])
             latest_state = state[latest_pid]
             dwell = now - latest_state["enter_t"]
-            
+
             if not latest_state.get("loiter_sent", False) and dwell >= LOITER_THRESHOLD:
                 alert_callback("LOITERING", latest_pid, now + SA_TIME_OFFSET)
                 latest_state["loiter_sent"] = True

@@ -1,6 +1,6 @@
 from .all_area_algo import AllAreaAlgo
 from utils.utils import calculate_intersection_ratio, determine_bbox_movement_with_crossing
-from config import LOITER_THRESHOLD, IOU_MATCH_THERSHOLD, EXCEPT_IOU_MATCH_THERSHOLD, EXCEPT_FRAME_COUNT, SA_TIME_OFFSET
+from config import IOU_MATCH_THERSHOLD, EXCEPT_IOU_MATCH_THERSHOLD, EXCEPT_FRAME_COUNT, SA_TIME_OFFSET
 
 class IntrusionAlgo(AllAreaAlgo):
     """침입 영역 처리 전략"""
