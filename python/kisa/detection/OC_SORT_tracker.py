@@ -8,8 +8,8 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tracker.OC_SORT.trackers.ocsort_tracker.ocsort import OCSort
 
 class OCSORTTracker:
-    def __init__(self, det_thresh=0.2):
-        self.tracker = OCSort(det_thresh, max_age=30, min_hits=3, 
+    def __init__(self, det_thresh=0.5):
+        self.tracker = OCSort(det_thresh, max_age=60, min_hits=2, 
         iou_threshold=0.3, delta_t=3, asso_func="ciou", inertia=0.2, use_byte=True)
 
     def update(self, detections, img_info=None, img_size=None):
@@ -21,7 +21,7 @@ class OCSORTTracker:
         """
         if img_info is None or img_size is None:
             raise ValueError("img_info와 img_size를 반드시 전달해야 합니다.")
-
+   
         # print(f"Current frame_count : {self.tracker.frame_count}")
         tracks = self.tracker.update(detections, img_info, img_size)
         results = []

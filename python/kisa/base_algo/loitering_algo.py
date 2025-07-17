@@ -30,6 +30,7 @@ class LoiteringAlgo(AllAreaAlgo):
             if bbox_prev is not None:
                 S["except_cnt"] += 1
                 if S["except_cnt"] == EXCEPT_FRAME_COUNT:
+                    print("except loitering count start!")
                     S["inside"] = True
                     S["enter_t"] = now
                     except_flag = True
