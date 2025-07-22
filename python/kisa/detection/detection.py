@@ -8,6 +8,7 @@ from opencv.process_frame import preprocess_frame
 from PySide6.QtWidgets import QApplication
 from detection.OC_SORT_tracker import OCSORTTracker
 # from detection.DEEP_OC_SORT_tracker import OCSORTTracker
+import pprint
 
 
 # frozen 체크
@@ -23,27 +24,14 @@ class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "last.pt"
+            MODEL_NAME = "best.pt"
             model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
         self.device = device
         self.model_path = model_path
-        self.model = YOLO(model_path)
-        print("yolo start")
+        self.model = YOLO(self.model_path)
         self.tracker = OCSORTTracker()
 
         print(f"[YOLODetector] 현재 로드된 모델: {self.model_path}")
-        # self._warmup_model()
-
-    def _warmup_model(self):
-        """모델과 GPU 메모리 워밍업"""
-        dummy_frame = np.zeros((640, 640, 3), dtype=np.uint8)
-        dummy_dets = np.array([[100, 100, 200, 200, 0.9]])
-
-        # 임베딩 모델 워밍업
-        if hasattr(self.tracker.tracker, 'embedder'):
-            self.tracker.tracker.embedder.compute_embedding(
-                dummy_frame, dummy_dets[:, :4], "warmup:0"
-            )
 
     def load_model(self, model_path):
         self.model_path = model_path
@@ -52,11 +40,11 @@ class YOLODetector:
 
     def process_frame(self, frame):
         
-        # pre_frame = preprocess_frame(frame) 
+        pre_frame = preprocess_frame(frame)
         
         results = self.model.predict(
-            source=frame, classes=0, imgsz=640,
-            conf=0.35, device=self.device, stream=False, verbose=False, iou=0.45, max_det=100,
+            source=pre_frame, classes=0, imgsz=640,
+            conf=0.3, device=self.device, stream=False, verbose=False, iou=0.45
         )
 
         result = next(iter(results))
@@ -75,7 +63,7 @@ class YOLODetector:
             frame_area = frame.shape[1] * frame.shape[0]
             bbox_area = bw * bh
             area = bbox_area / frame_area #프레임 대비 bbox 영역
-            if 0.45 < ratio < 4.5 and area < 0.2:
+            if 0.45 < ratio < 5.0 and area < 0.2:
                 filtered.append((bbox, scores[i], classes[i]))
             else:
                 print(f"@@@ Filtered out bbox {i}: ratio={ratio:.2f}, area={area:.2f}")
@@ -92,7 +80,7 @@ class YOLODetector:
             classes = np.array([])
 
 
-        # self.display_yolo_results(frame, bboxes, scores, classes)
+        self.display_yolo_results(pre_frame, bboxes, scores, classes)
 
         dets = np.concatenate([bboxes, scores[:, None]], axis=1)
         img_info = frame.shape[:2]

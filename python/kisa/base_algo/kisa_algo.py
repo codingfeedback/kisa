@@ -74,6 +74,10 @@ class KISA_ALGO:
                 elif area_type == "Intrusion":
                     self.except_flag = IntrusionAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, now, self.state, self.alert, self.except_flag)
 
+                elif area_type in ["PeopleCountingA", "PeopleCountingB", "Queueing"]:
+                    marketing_areas.append(area)
+                    marketing_types.append(area_type)
+
             # 마케팅 영역이 있으면 한 번에 처리
             if marketing_areas:
                 MarketingAlgo.marketing_process(marketing_areas, marketing_types, pid, bbox_curr, bbox_prev, self.state)
