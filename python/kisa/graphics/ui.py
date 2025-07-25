@@ -28,7 +28,6 @@ class MainWindow(QMainWindow):
         self.is_rtsp = False  # RTSP 여부
         self.cap = None
         self.fps = 25 # 기본 FPS
-        self.frame_idx = 0
 
 
         # 동영상 폴더 목록 관련
@@ -42,7 +41,7 @@ class MainWindow(QMainWindow):
         self.warning_text = ""
         self.warning_start = 0
         self.warning_duration = 5  # 경고 메시지 유지 시간 (초)
-        self.frame_count = 0
+        self.frame_idx = 0
         self.fps_refresh = 1.0
         self.start_time = time.time()
         self.last_fps_update = time.time()
@@ -167,14 +166,14 @@ class MainWindow(QMainWindow):
 
         msg_plain = f"[ALERT] {event_type}: P{person_id} entered!"
 
-        cur_frame = self.frame_count
+        cur_frame = self.frame_idx
         hh, mm = divmod(int(timestamp), 3600)
         mm, ss = divmod(mm, 60)
         ts_str = f"{hh:02}:{mm:02}:{ss:02}"  # ex) 00:03:17 format
 
         # 로그 메시지
         msg_plain = f"[ALERT] {event_type}: P{person_id} entered!"
-        cur_frame = self.frame_count
+        cur_frame = self.frame_idx
 
         # 동영상 시간 기준으로 로그 남기기
         full_msg = f"[{ts_str} | F{cur_frame:,}] {msg_plain}"
@@ -198,8 +197,8 @@ class MainWindow(QMainWindow):
 
         frame, done, video_ts  = self.get_next_frame()
 
+        # RTSP or Video file
         if done:
-            print("[INFO] No more frames to process or video ended.")
             if self.rtsp_files and hasattr(self, "base_rtsp_url"):
                 play_next_rtsp(self)
             else:
@@ -208,61 +207,55 @@ class MainWindow(QMainWindow):
         else:
             pass
 
-        #Algo Run
+        # Run Video Process
         if not self.video_processor:
             return
         self.video_processor.process(frame, frame_idx=self.frame_idx, fps=self.fps,current_time_sec=video_ts)
 
+        self.frame_h, self.frame_w = frame.shape[:2]
 
-        # 영역 시각화
+        # ROI, BBOX Area Visualization
         if self.video_processor.areas:
             frame = self.video_processor.draw_rois(frame)
-
-        if self.frame_w is None:                          # 첫 프레임
-            self.frame_h, self.frame_w = frame.shape[:2]
-
-
-        # 경고 OSD
-        if self.warning_text and time.time() - self.warning_start < self.warning_duration:
-            cv2.putText(frame, self.warning_text, (50, 100),
-                        FONT, 2.0, (0, 0, 255), 4, LINE_AA)
 
         if self.video_processor.zone_area:
             for b in self.video_processor.zone_area.last_boxes:
                 draw_person(self.video_processor, frame, b)
 
-        # 모든 그리기가 완료된 프레임을 저장
+        # Warning OSD
+        if self.warning_text and time.time() - self.warning_start < self.warning_duration:
+            cv2.putText(frame, self.warning_text, (50, 100),
+                        FONT, 2.0, (0, 0, 255), 4, LINE_AA)
+
+        # Copy Frame completed Drawing for SA
         self.current_display_frame = frame.copy()
 
-        # -------- draw 모드: ROI 점 표시 (중복 함수 X) --------
+
+        # -------- If Draw mode: Display ROI points  --------
         if (getattr(self, "drawing_area", False) and self.drawn_points) or (len(self.drawn_points) == 4):
             draw_polygon_points(self, frame, self.drawn_points)
+        # ---------------------------------------------------
 
 
-        # QLabel update
-        if frame is None:
-            print("[Error] Failed to load frame. Skipping...")
-            return
-
+        # ──---------------- Display Video ──----------------
         rgb  = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         qimg = QImage(rgb.data, rgb.shape[1], rgb.shape[0],
                       3*rgb.shape[1], QImage.Format_RGB888)
         self.video_label.setPixmap(QPixmap.fromImage(qimg).scaled(
             self.video_label.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+        # ──------------------------------──-----------------
 
+        # -------------- Video information  -----------------
         map_info = ""
         if hasattr(self, "loaded_map_name"):
             map_info = f"<b>• Map File:</b> {self.loaded_map_name}"
 
-
-        # FPS·통계
-        self.frame_count += 1
         if time.time() - self.last_fps_update > self.fps_refresh:
             self.info.setHtml(
                 f"<span style='font-size:16px'>"
                 f"<b>• Name:</b> {self.src_name}<br>"
                 f"<b>• Size:</b> {self.frame_w}×{self.frame_h}<br>"
-                f"<b>• Frames:</b> {self.frame_count:,}<br>"
+                f"<b>• Frames:</b> {self.frame_idx:,}<br>"
                 f"<b>• Time:</b> {video_ts:0.2f}<br>"
                 f"<b>{map_info}</span>"  # map 파일 이름만 출력
                 f"<br>"
@@ -272,6 +265,9 @@ class MainWindow(QMainWindow):
                 f"<b> - 'S' | 'F' : 1frame Move  </b><br>"
                 f"<b> - 'Space': Play/Pause, 'Q': Quit</b>"
                 )
+        # ---------------------------------------------------
+
+
 
     def get_next_frame(self):
         """
@@ -291,15 +287,15 @@ class MainWindow(QMainWindow):
             return None, True, 0
 
         ret, frame = self.cap.read()
+        self.frame_idx = int(self.cap.get(cv2.CAP_PROP_POS_FRAMES))
 
         if not ret or frame is None:
             print(f"[Frame {getattr(self, 'frame_idx', -1)}] No more frames to process.")
-            self.frame_idx += 1
             return None, True, 0
 
         ts = self.cap.get(cv2.CAP_PROP_POS_MSEC)
         current_time_sec = ts / 1000.0
-        self.frame_idx += 1
+
 
         return frame, False, current_time_sec
 

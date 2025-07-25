@@ -15,7 +15,7 @@ def reset_draw_state(self):
     self.current_area_tag = None
     self.video_label.setCursor(Qt.ArrowCursor)
     self.warning_text = ""
-    
+
 
 
 def draw_polygon_points(self, frame, points):
@@ -55,13 +55,13 @@ def draw_person(self, f, box):
 
         # --- 메인 트래커가 없으면 종료 ---
         main_trk = self.zone_area if hasattr(self, 'zone_area') else None
-        
+
         if not main_trk:
             return
 
         x1, y1, x2, y2 = map(int, (box["bbox"]))
         cx, cy = (x1 + x2) // 2, y2
-        
+
         in_area = False
         if hasattr(main_trk, "areas") and main_trk.areas:
             for area in main_trk.areas:
@@ -71,8 +71,8 @@ def draw_person(self, f, box):
         clr     = PERSON_IN_A1 if in_area else PERSON_CLR
 
         # ── 일반 바운딩 박스 ────────────────
-        cv2.rectangle(f, (x1, y1), (x2, y2), clr, 2)  
-        
+        cv2.rectangle(f, (x1, y1), (x2, y2), clr, 2)
+
         # ── 체류 시간 텍스트(원하면 유지) ─────────────
         if hasattr(main_trk, "times") and pid in main_trk.times:
             rec = main_trk.times[pid]
@@ -92,7 +92,7 @@ def draw_person(self, f, box):
 def draw_face(f, b):
     x1, y1, x2, y2 = map(int, b.xyxy.cpu().numpy()[0])
     cv2.rectangle(f, (x1, y1), (x2, y2), FACE_CLR, 2, LINE_AA)
-    
+
 
 def activate_draw_area(self, area_tag):
     print("[Notice]Activating draw area mode for tag:", area_tag)
@@ -108,7 +108,7 @@ def activate_draw_area(self, area_tag):
     if hasattr(self, "log"):
         self.log.append(f"🖱️ Now drawing '{area_tag}'.")
     self._next_frame()  # Draw 모드 진입시 한 번 새로 그림
-    
+
 
 def prompt_and_activate_draw_area(self):
     if not hasattr(self, 'loaded_map_path') or not self.loaded_map_path:

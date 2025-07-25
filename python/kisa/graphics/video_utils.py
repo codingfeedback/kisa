@@ -272,6 +272,7 @@ def open_map_file(self):
         return
 
     self.video_processor.set_areas(areas, area_types, self._alert)
+    print(f"self.video_processor.set_aresas: {self.video_processor.set_areas}")
 
     self.loaded_map_name = os.path.basename(file)
     self.loaded_map_path = file
@@ -365,6 +366,7 @@ def open_source(self, path: str):
         time.sleep(1.0)  # RTSP 연결 안정화 대기
     else:
         self.cap = cv2.VideoCapture(path)
+
     if not self.cap.isOpened():
         self.video_src = None  # 실패 시 명확한 초기화
         return False
