@@ -15,10 +15,10 @@ OUT_MATCH_THRESHOLD = 0.05 # 마케팅 큐 영역에서 적용
 EXCEPT_FRAME_COUNT = 19 # 예외 프레임 수 이상일 경우 예외 상황 판단
 
 # Time config
-SA_TIME_OFFSET = 1 # SA 이벤트 타임스탬프 지연 시간 (초 단위)
+SA_TIME_OFFSET = 2 # SA 이벤트 타임스탬프 지연 시간 (초 단위) 1s->2s 변경
 
 
-# Graphics config 
+# Graphics config
 VIDEO_DIR = "video"
 MAP_DIR = "map"
 VERSION = "v1"

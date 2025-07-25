@@ -24,7 +24,7 @@ class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "best.pt"
+            MODEL_NAME = "250717_khd_best_v4.pt"
             model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
         self.device = device
         self.model_path = model_path
@@ -39,9 +39,9 @@ class YOLODetector:
         print(f"[YOLODetector] 모델이 변경됨 → {self.model_path}")
 
     def process_frame(self, frame):
-        
+
         pre_frame = preprocess_frame(frame)
-        
+
         results = self.model.predict(
             source=pre_frame, classes=0, imgsz=640,
             conf=0.3, device=self.device, stream=False, verbose=False, iou=0.45
@@ -54,33 +54,13 @@ class YOLODetector:
         classes = result.boxes.cls.cpu().numpy()  # (N,)
 
         ### === 박스 또는 프레임 대비 비율 필터링 ===
-        filtered = []
-        for i, bbox in enumerate(bboxes):
-            x1, y1, x2, y2 = bbox
-            bw = x2 - x1
-            bh = y2 - y1
-            ratio = bh / (bw + 1e-5) #bbox ratio
-            frame_area = frame.shape[1] * frame.shape[0]
-            bbox_area = bw * bh
-            area = bbox_area / frame_area #프레임 대비 bbox 영역
-            if 0.45 < ratio < 5.0 and area < 0.2:
-                filtered.append((bbox, scores[i], classes[i]))
-            else:
-                print(f"@@@ Filtered out bbox {i}: ratio={ratio:.2f}, area={area:.2f}")
-                pass
-
-        if filtered:
-            bboxes, scores, classes = zip(*filtered)
-            bboxes = np.array(bboxes)
-            scores = np.array(scores)
-            classes = np.array(classes)
-        else:
-            bboxes = np.empty((0,4))
-            scores = np.array([])
-            classes = np.array([])
+        bboxes, scores, classes = self.filter_bboxes(bboxes, scores, classes, frame.shape,
+            min_ratio=0.45, max_ratio=5.0, max_area=0.2
+        )
 
 
-        self.display_yolo_results(pre_frame, bboxes, scores, classes)
+
+        # self.display_yolo_results(pre_frame, bboxes, scores, classes)
 
         dets = np.concatenate([bboxes, scores[:, None]], axis=1)
         img_info = frame.shape[:2]
@@ -115,3 +95,39 @@ class YOLODetector:
 
         cv2.imshow("YOLO Detection Results", display_image)
         cv2.waitKey(1)
+
+    def filter_bboxes(self, bboxes, scores, classes, frame_shape, min_ratio=None, max_ratio=None, max_area=None):
+        """
+        박스 비율, 프레임 대비 크기 기반 필터링 함수
+
+        Parameters:
+            bboxes: (N, 4) np.array
+            scores: (N,) np.array
+            classes: (N,) np.array
+            frame_shape: (height, width, ...)
+            min_ratio: 최소 세로/가로 비율
+            max_ratio: 최대 세로/가로 비율
+            max_area: 최대 프레임 대비 bbox 영역 비율
+
+        Returns:
+            (bboxes_filtered, scores_filtered, classes_filtered)
+        """
+        filtered = []
+        frame_area = frame_shape[1] * frame_shape[0]
+        for i, bbox in enumerate(bboxes):
+            x1, y1, x2, y2 = bbox
+            bw = x2 - x1
+            bh = y2 - y1
+            ratio = bh / (bw + 1e-5)
+            bbox_area = bw * bh
+            area = bbox_area / frame_area
+            if min_ratio < ratio < max_ratio and area < max_area:
+                filtered.append((bbox, scores[i], classes[i]))
+            else:
+                pass
+        if filtered:
+            bboxes_f, scores_f, classes_f = zip(*filtered)
+            return np.array(bboxes_f), np.array(scores_f), np.array(classes_f)
+        else:
+            # 모두 걸러질 경우 빈 배열 반환
+            return np.empty((0, 4)), np.array([]), np.array([])

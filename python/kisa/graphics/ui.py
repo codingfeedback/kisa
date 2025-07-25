@@ -9,20 +9,27 @@ from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from graphics.draw_utils import draw_person, boxed_text, draw_face, activate_draw_area, prompt_and_activate_draw_area, draw_polygon_points
 from graphics.key_func import keyPressEvent, mousePressEvent
-from graphics.video_utils import change_model_file, open_video, open_rtsp, open_rtsp_list, load_video, save_events, init_times, open_map_file, save_map_file
+from graphics.video_utils import  open_video, open_rtsp, open_rtsp_list, save_events, init_times, open_map_file, save_map_file, play_next_rtsp, open_source
 from config import VIDEO_DIR, MAP_DIR, VERSION
+from detection.video_processor import VideoProcessor
+
+os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = 'rtsp_transport;tcp'
 
 class MainWindow(QMainWindow):
     def __init__(self, src, device="cuda"):
         super().__init__()
         self.device = device
-        self.zone_manager = None
         self.events = []  # 이벤트 저장
         self.video_src = src
         self.rtsp_files = []
         self.rtsp_map_files = []
         self.current_rtsp_idx = None
         self.current_display_frame = None
+        self.is_rtsp = False  # RTSP 여부
+        self.cap = None
+        self.fps = 25 # 기본 FPS
+        self.frame_idx = 0
+
 
         # 동영상 폴더 목록 관련
         self.video_list = []
@@ -50,19 +57,12 @@ class MainWindow(QMainWindow):
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._next_frame)
 
-        if src:
-            load_video(self, src)
+        self.video_processor = VideoProcessor(device=device, alert_cb=self._alert, parent_start_time=self.start_time)
 
         self.settings_paths = {
                 VIDEO_DIR: os.path.expanduser("~/.aicam_last_video_dir.txt"),
                 MAP_DIR:   os.path.expanduser("~/.aicam_last_map_dir.txt")
             }
-
-
-        # 재생/정지 QShortcut 등록
-        self.shortcut_pause = QShortcut(QKeySequence(Qt.Key_Space), self)
-        self.shortcut_pause.activated.connect(self.toggle_pause)
-
 
 
      # ───────────── UI ─────────────
@@ -85,29 +85,26 @@ class MainWindow(QMainWindow):
         # ── btn area ──
         btn_rtsp_list   = QPushButton("📋 RTSP LIST")
         btn_rtsp   = QPushButton("📡 RTSP 열기")
-        btn_model = QPushButton("🧠 모델 변경")
-        btn_open   = QPushButton("📂 비디오 열기")
+        btn_open   = QPushButton("🎞️ 비디오 열기")
         btn_map    = QPushButton("📁 영역정보 열기")
         btn_draw_area = QPushButton("🖱️ 영역 지정")
         btn_save_map = QPushButton("💾 영역정보 저장")
         btn_export = QPushButton("⤴ SA 내보내기")
         btn_initial = QPushButton("🔄 초기화")
 
-        btn_rtsp_list.clicked.connect(lambda: open_rtsp_list(self))
-        btn_rtsp.clicked.connect(lambda: open_rtsp(self))
-        btn_model.clicked.connect(lambda: change_model_file(self))
-        btn_open.clicked.connect(lambda: open_video(self))
-        btn_map.clicked.connect(lambda: open_map_file(self))
-        btn_draw_area.clicked.connect(lambda: prompt_and_activate_draw_area(self))
-        btn_save_map.clicked.connect(lambda: save_map_file(self))
-        btn_export.clicked.connect(lambda: save_events(self))
-        btn_initial.clicked.connect(lambda: init_times(self))
+        btn_rtsp_list.clicked.connect(lambda: [open_rtsp_list(self), self.video_label.setFocus()])
+        btn_rtsp.clicked.connect(lambda: [open_rtsp(self), self.video_label.setFocus()])
+        btn_open.clicked.connect(lambda: [open_video(self), self.video_label.setFocus()])
+        btn_map.clicked.connect(lambda: [open_map_file(self), self.video_label.setFocus()])
+        btn_draw_area.clicked.connect(lambda: [prompt_and_activate_draw_area(self), self.video_label.setFocus()])
+        btn_save_map.clicked.connect(lambda: [save_map_file(self), self.video_label.setFocus()])
+        btn_export.clicked.connect(lambda: [save_events(self), self.video_label.setFocus()])
+        btn_initial.clicked.connect(lambda: [init_times(self), self.video_label.setFocus()])
 
         # ── Right box (Info up, Log down) ────
         rightbox = QVBoxLayout()
         rightbox.addWidget(btn_rtsp_list)
         rightbox.addWidget(btn_rtsp)
-        rightbox.addWidget(btn_model)
         rightbox.addWidget(btn_open)
         rightbox.addWidget(btn_map)
         rightbox.addWidget(btn_draw_area)
@@ -149,7 +146,6 @@ class MainWindow(QMainWindow):
             "pid": person_id,
             "time": timestamp
         })
-
 
         if self.current_display_frame is not None:
             # 저장할 파일명 생성
@@ -199,28 +195,28 @@ class MainWindow(QMainWindow):
 
    # ───────────────────────── Frame Loop ─────────────────────────
     def _next_frame(self):
-        if not self.zone_manager:
-            return
 
-        frame, done = self.zone_manager.update()
+        frame, done, video_ts  = self.get_next_frame()
+
         if done:
-            self._timer.stop()
-            save_events(self)
-
-            if self.video_list:
-                self.current_video_idx += 1
-                if self.current_video_idx >= len(self.video_list):
-                    self.current_video_idx = 0  # 목록 끝에 도달하면 처음으로
-                load_video(self, self.video_list[self.current_video_idx])
+            print("[INFO] No more frames to process or video ended.")
+            if self.rtsp_files and hasattr(self, "base_rtsp_url"):
+                play_next_rtsp(self)
             else:
-                load_video(self, self.video_src)
-        else :
+                self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
+            return
+        else:
             pass
+
+        #Algo Run
+        if not self.video_processor:
+            return
+        self.video_processor.process(frame, frame_idx=self.frame_idx, fps=self.fps,current_time_sec=video_ts)
 
 
         # 영역 시각화
-        if self.zone_manager.areas:
-            frame = self.zone_manager.draw_rois(frame)
+        if self.video_processor.areas:
+            frame = self.video_processor.draw_rois(frame)
 
         if self.frame_w is None:                          # 첫 프레임
             self.frame_h, self.frame_w = frame.shape[:2]
@@ -231,11 +227,11 @@ class MainWindow(QMainWindow):
             cv2.putText(frame, self.warning_text, (50, 100),
                         FONT, 2.0, (0, 0, 255), 4, LINE_AA)
 
-        if self.zone_manager.zone_area:
-            for b in self.zone_manager.zone_area.last_boxes:
-                draw_person(self.zone_manager, frame, b)
+        if self.video_processor.zone_area:
+            for b in self.video_processor.zone_area.last_boxes:
+                draw_person(self.video_processor, frame, b)
 
-        # ★ 모든 그리기가 완료된 프레임을 저장
+        # 모든 그리기가 완료된 프레임을 저장
         self.current_display_frame = frame.copy()
 
         # -------- draw 모드: ROI 점 표시 (중복 함수 X) --------
@@ -261,15 +257,13 @@ class MainWindow(QMainWindow):
 
         # FPS·통계
         self.frame_count += 1
-        elapsed = time.time() - self.start_time
         if time.time() - self.last_fps_update > self.fps_refresh:
-            fps = self.frame_count / elapsed if elapsed else 0
             self.info.setHtml(
                 f"<span style='font-size:16px'>"
                 f"<b>• Name:</b> {self.src_name}<br>"
                 f"<b>• Size:</b> {self.frame_w}×{self.frame_h}<br>"
                 f"<b>• Frames:</b> {self.frame_count:,}<br>"
-                f"<b>• Time:</b> {elapsed:0.2f}<br>"
+                f"<b>• Time:</b> {video_ts:0.2f}<br>"
                 f"<b>{map_info}</span>"  # map 파일 이름만 출력
                 f"<br>"
                 f"<span style='font-size:12px'>"
@@ -279,20 +273,36 @@ class MainWindow(QMainWindow):
                 f"<b> - 'Space': Play/Pause, 'Q': Quit</b>"
                 )
 
+    def get_next_frame(self):
+        """
+        Returns:
+            frame (np.ndarray): 영상 프레임, 실패 시 None
+            done (bool): 끝/에러 여부 (True면 종료)
+            current_time_sec (float): 현재 프레임의 영상상 시간 (초)
+        """
+        if (not hasattr(self, "video_processor") or
+            not hasattr(self.video_processor, "detector") or
+            self.video_processor.detector is None):
+            print("[WARNING] Detector is not initialized.")
+            return None, True, 0
 
+        if self.cap is None or not self.cap.isOpened():
+            print("[WARNING] cap is already released or not opened")
+            return None, True, 0
 
+        ret, frame = self.cap.read()
 
-    def closeEvent(self, event):
-        # 1. 타이머 먼저 멈춤
-        if hasattr(self, "_timer") and self._timer.isActive():
-            self._timer.stop()
-        # 2. zone_manager.release()
-        if hasattr(self, "zone_manager") and self.zone_manager:
-            self.zone_manager.release()
-        # 3. OpenCV 창 닫기
-        import cv2
-        cv2.destroyAllWindows()
-        super().closeEvent(event)
+        if not ret or frame is None:
+            print(f"[Frame {getattr(self, 'frame_idx', -1)}] No more frames to process.")
+            self.frame_idx += 1
+            return None, True, 0
+
+        ts = self.cap.get(cv2.CAP_PROP_POS_MSEC)
+        current_time_sec = ts / 1000.0
+        self.frame_idx += 1
+
+        return frame, False, current_time_sec
+
 
     def keyPressEvent(self, event):
         try:
@@ -301,22 +311,11 @@ class MainWindow(QMainWindow):
         except Exception as e:
             print(f"[WARNING] keyPressEvent failed: {e}")
 
-    def toggle_pause(self):
-        self.paused = not self.paused
-        if self.paused:
+
+    def closeEvent(self, event):
+        if self.cap and self.cap.isOpened():
+            self.cap.release()
+        if hasattr(self, "_timer") and self._timer.isActive():
             self._timer.stop()
-            self.warning_text = "⏸  PAUSED  (press SPACE to resume)"
-        else:
-            self._timer.start()
-            self.warning_text = ""
-
-
-
-
-
-
-
-
-
-
-
+        cv2.destroyAllWindows()
+        super().closeEvent(event)

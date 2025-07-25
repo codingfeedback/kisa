@@ -45,8 +45,7 @@ class KISA_ALGO:
         MarketingAlgo.reset_counts()  # 추가
 
     # --------------------------------------------------------
-    def update(self, tracker_res, frame_idx, fps):
-        now = frame_idx / fps
+    def update(self, tracker_res, current_time):
         self.last_boxes = tracker_res
 
         # 1️⃣ 먼저 모든 bbox 정보 수집
@@ -69,10 +68,10 @@ class KISA_ALGO:
             for area, area_type in zip(self.areas, self.area_types):
                 # 배회
                 if area_type == "Loitering":
-                    self.except_flag = LoiteringAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, now, self.state, self.alert, self.except_flag)
+                    self.except_flag = LoiteringAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, current_time, self.state, self.alert, self.except_flag)
                 # 침입
                 elif area_type == "Intrusion":
-                    self.except_flag = IntrusionAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, now, self.state, self.alert, self.except_flag)
+                    self.except_flag = IntrusionAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, current_time, self.state, self.alert, self.except_flag)
 
                 elif area_type in ["PeopleCountingA", "PeopleCountingB", "Queueing"]:
                     marketing_areas.append(area)
@@ -85,7 +84,7 @@ class KISA_ALGO:
         # 3️⃣ 후처리
         for area, area_type in zip(self.areas, self.area_types):
             if area_type == "Loitering":
-                LoiteringAlgo.post_process(area, now, self.state, self.alert)
+                LoiteringAlgo.post_process(area, current_time, self.state, self.alert)
 
         # 4️⃣ 마지막에 한 번만 업데이트
         self.prev_bboxes.update(current_bboxes)

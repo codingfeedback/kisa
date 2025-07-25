@@ -11,76 +11,68 @@ def keyPressEvent(self, e: QKeyEvent):
     if not self or not hasattr(self, "isVisible") or not self.isVisible():
         return  # 창이 이미 닫혔으면 무시
     key = e.key()
-            
+
     # Quit
     if key in (Qt.Key_Escape, Qt.Key_Q):
         cv2.destroyAllWindows()
         self.close()
         return
-    
-    # --- 프레임 점프 기능 추가 ---
-    # 100프레임 단위 점프
-    jump_frames = 100
-    if hasattr(self.zone_manager, 'fps') and self.zone_manager.fps:
-        jump_frames = int(self.zone_manager.fps * 5)
 
-    # 'A'키: 100프레임 이전으로 이동
-    if key == Qt.Key_A:
-        if hasattr(self.zone_manager, 'cap') and self.zone_manager.cap:
-            # 현재 프레임 위치
-            cur_frame = int(self.zone_manager.cap.get(cv2.CAP_PROP_POS_FRAMES))
-            new_frame = max(0, cur_frame - jump_frames)
-            self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
-            self.frame_count = new_frame
-            # self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
-            # 다음 프레임 강제 갱신
-            self._next_frame()
+    # 스페이스 키: 재생/정지 토글
+    if key == Qt.Key_Space:
+        toggle_pause(self)
         return
 
-    # 'D'키: 100프레임 이후로 이동
-    if key == Qt.Key_D:
-        if hasattr(self.zone_manager, 'cap') and self.zone_manager.cap:
-            total_frames = int(self.zone_manager.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-            cur_frame = int(self.zone_manager.cap.get(cv2.CAP_PROP_POS_FRAMES))
-            new_frame = min(total_frames - 1, cur_frame + jump_frames)
-            self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
-            self.frame_count = new_frame
-            # self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
-            self._next_frame()
+    # --- 프레임 점프 기능 추가 ---
+    jump_frames = int(self.fps * 5) if hasattr(self, 'fps') else 100
+
+    # 'A'키: 5초 이전으로 이동
+    if key == Qt.Key_A and self.cap:
+        cur_frame = int(self.cap.get(cv2.CAP_PROP_POS_FRAMES))
+        new_frame = max(0, cur_frame - jump_frames)
+        self.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
+        self.frame_count = new_frame
+        self._next_frame()
+        return
+
+    # 'D'키: 5초 이후로 이동
+    if key == Qt.Key_D and self.cap:
+        total_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        cur_frame = int(self.cap.get(cv2.CAP_PROP_POS_FRAMES))
+        new_frame = min(total_frames - 1, cur_frame + jump_frames)
+        self.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
+        self.frame_count = new_frame
+        self._next_frame()
         return
 
     # 'S'키: 1프레임 이전으로 이동
-    if key == Qt.Key_S:
-        if hasattr(self.zone_manager, 'cap') and self.zone_manager.cap:
-            # 현재 프레임 위치
-            cur_frame = int(self.zone_manager.cap.get(cv2.CAP_PROP_POS_FRAMES))
-            new_frame = max(0, cur_frame - 2)
-            self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
-            self.frame_count = new_frame
-            # self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
-            # 다음 프레임 강제 갱신
-            self._next_frame()
+    if key == Qt.Key_S and self.cap:
+        cur_frame = int(self.cap.get(cv2.CAP_PROP_POS_FRAMES))
+        new_frame = max(0, cur_frame - 2)
+        self.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
+        self.frame_count = new_frame
+        self._next_frame()
         return
-    
-    # 'F'키: 1프레임 이후로 이동    
-    if key == Qt.Key_F:
-        if hasattr(self.zone_manager, 'cap') and self.zone_manager.cap:
-            total_frames = int(self.zone_manager.cap.get(cv2.CAP_PROP_FRAME_COUNT))
-            cur_frame = int(self.zone_manager.cap.get(cv2.CAP_PROP_POS_FRAMES))
-            new_frame = min(total_frames - 1, cur_frame)
-            self.zone_manager.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
-            self.frame_count = new_frame
-            # self.start_time = time.time() - (new_frame / self.zone_manager.fps if hasattr(self.zone_manager, 'fps') else 0)
-            self._next_frame()
+
+    # 'F'키: 1프레임 이후로 이동
+    if key == Qt.Key_F and self.cap:
+        total_frames = int(self.cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        cur_frame = int(self.cap.get(cv2.CAP_PROP_POS_FRAMES))
+        new_frame = min(total_frames - 1, cur_frame + 1)
+        self.cap.set(cv2.CAP_PROP_POS_FRAMES, new_frame)
+        self.frame_count = new_frame
+        self._next_frame()
         return
-    
+
+    # 영역 그리기 기능 시작
     if key == Qt.Key_L:      # 'L' key
         self.activate_draw_area("Loitering")
         return
     if key == Qt.Key_I:      # 'I' key
         self.activate_draw_area("Intrusion")
         return
-    
+
+    # 영역 그리기 종료
     if self.drawing_area and key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Escape):
         self.drawing_area = False
         self.video_label.setCursor(Qt.ArrowCursor)
@@ -126,3 +118,13 @@ def mousePressEvent(self, event):
                 self.log.append(f"↩️ Undo Point: {undone}")
             self._next_frame()  # 즉시 화면 갱신
         return
+
+
+def toggle_pause(self):
+    self.paused = not self.paused
+    if self.paused:
+        self._timer.stop()
+        self.warning_text = "PAUSED  (press SPACE to resume)"
+    else:
+        self._timer.start()
+        self.warning_text = ""

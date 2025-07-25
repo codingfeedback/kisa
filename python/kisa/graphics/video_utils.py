@@ -7,8 +7,6 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from utils.sa_writer import save_sa_xml
-from detection.multizone import MultiZoneManager
-from detection.detection import YOLODetector
 from graphics.draw_utils import reset_draw_state
 from config import VIDEO_DIR, MAP_DIR, VERSION
 
@@ -70,7 +68,7 @@ def open_map_file_by_path(self, file_path):
     if not areas:
         QMessageBox.warning(self, "오류", f"영역 정보를 읽을 수 없습니다:\n{file_path}")
         return
-    self.zone_manager.set_areas(areas, area_types, self._alert)
+    self.video_processor.set_areas(areas, area_types, self._alert)
     self.loaded_map_name = os.path.basename(file_path)
     self.loaded_map_path = file_path
     reset_draw_state(self)
@@ -85,22 +83,30 @@ def open_video(self):
     file, _ = QFileDialog.getOpenFileName(
         self, "비디오 선택", last_dir, "Videos (*.mp4 *.avi *.mkv *.mov)")
     if file:
+        # open_source(self, file)
         save_last_dir(self, file, VIDEO_DIR)
         map_dir = get_last_dir(self, MAP_DIR)
         found_map = find_matching_map_file(file, map_dir)
-        load_video(self, file)
+        set_zone_rois(self, file)
+        open_source(self, file)
         if found_map:
             open_map_file_by_path(self, found_map)
         else:
             print("[INFO] 매칭되는 맵 파일이 없습니다.")
 
 def open_rtsp(self):
+    if not getattr(self, "rtsp_files", None):
+            QMessageBox.warning(self, "경고",
+                                "RTSP 주소 목록이 비어 있습니다.\n먼저 RTSP 리스트를 불러오세요.")
+            return
     dlg = QDialog(self)
     dlg.setWindowTitle("RTSP 주소 입력")
 
     label = QLabel("RTSP 주소를 입력하세요:")
     line_edit = QLineEdit()
     line_edit.setMinimumWidth(400)
+    line_edit.setPlaceholderText("rtsp://192.168.0.2:8554/")
+    line_edit.setText("rtsp://172.30.1.106:8554/")
 
     buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
     buttons.accepted.connect(dlg.accept)
@@ -114,10 +120,16 @@ def open_rtsp(self):
 
     if dlg.exec():
         url = line_edit.text()
-        if url:
-            self.video_src = url
-            load_video(self, url)
-
+        if not url:
+            return
+        self.base_rtsp_url = url          # 입력한 주소 보관
+        open_source(self, url)
+        map_path = self.rtsp_map_files[self.current_rtsp_idx]
+        set_zone_rois(self, self.base_rtsp_url, map_path)        # 맵도 적용
+        if url in self.rtsp_files:
+            self.current_rtsp_idx = self.rtsp_files.index(url)
+        else:
+            self.current_rtsp_idx = 0      # 또는 None
 
 def next_rtsp_idx(self):
     if self.current_rtsp_idx is None:
@@ -166,34 +178,18 @@ def set_video_list(self, video_files):
     self.video_list = video_files
     self.current_video_idx = 0
     if self.video_list:
-        load_video(self, self.video_list[0])
+        set_zone_rois(self, self.video_list[0])
 
 
-def load_video(self, video_path: str):
-
-    self.frame_count=0
-    self.start_time = time.time()
-    self.video_src = video_path
-    # VLC HTTP 스트리밍일 경우 사전 확인
-
-    # 이벤트 초기화
-    self.events = []
-    # 임시 상태 초기화
-    reset_draw_state(self)
-
-    # 실제 영상 분석 시작
-    if len(self.rtsp_map_files) > 0 and self.current_rtsp_idx < len(self.rtsp_map_files):
-        self.zone_manager = MultiZoneManager(video_path, self.device, self._alert, self.start_time, self.rtsp_map_files[self.current_rtsp_idx])
-    else:
-        self.zone_manager = MultiZoneManager(video_path, self.device, self._alert, self.start_time)
-
-    next_rtsp_idx(self)
-
-    if self.zone_manager.frame_width and self.zone_manager.frame_height:
-        self.frame_w = int(self.zone_manager.frame_width)
-        self.frame_h = int(self.zone_manager.frame_height)
-    self.src_name = os.path.basename(video_path) if not video_path.startswith("http") else video_path
-    self._timer.start()
+def set_zone_rois(self, video_path, map_path=None):
+    if map_path is None:
+        map_path = find_matching_map_file(video_path, get_last_dir(self, MAP_DIR))
+        print(f"@@@map_path: {map_path}")
+    if map_path and os.path.isfile(map_path):
+        areas, types = parse_map_file(map_path)
+        self.video_processor.set_areas(areas, types, self._alert)
+        self.loaded_map_name = os.path.basename(map_path)
+    print(f"Loaded map: {self.loaded_map_name} with {len(areas)} areas.")
 
 
 def save_events(self):
@@ -261,7 +257,7 @@ def save_events(self):
 def init_times(self):
     self._timer.stop()
     save_events(self)
-    load_video(self, self.video_src)
+    set_zone_rois(self, self.video_src)
 
 
 def open_map_file(self):
@@ -275,7 +271,7 @@ def open_map_file(self):
         QMessageBox.warning(self, "오류", f"영역 정보를 읽을 수 없습니다:\n{file}")
         return
 
-    self.zone_manager.set_areas(areas, area_types, self._alert)
+    self.video_processor.set_areas(areas, area_types, self._alert)
 
     self.loaded_map_name = os.path.basename(file)
     self.loaded_map_path = file
@@ -286,21 +282,6 @@ def open_map_file(self):
     msg = f"{os.path.basename(file)}에서 {len(areas)}개 영역 로드됨\n\n" + \
         "\n".join(f"{i+1}. {typ}" for i, typ in enumerate(area_types))
     QMessageBox.information(self, "맵 파일 로드 완료", msg)
-
-
-def change_model_file(self):
-    file, _ = QFileDialog.getOpenFileName(
-        self, "YOLO 모델 파일 선택", "./weights", "YOLO 모델 (*.pt *.onnx *.pth)"
-    )
-    if file:
-        if hasattr(self, "zone_manager") and self.zone_manager:
-            self.zone_manager.release()
-            if hasattr(self.zone_manager, "detector"):
-                self.zone_manager.detector.load_model(file)
-            else:
-                self.zone_manager.detector = YOLODetector(model_path=file)
-        else:
-            QMessageBox.warning(self, "경고", "zone_manager가 초기화되지 않았습니다.")
 
 
 def save_map_file(self):
@@ -368,3 +349,59 @@ def save_map_file(self):
 
     tree.write(save_path, encoding="utf-8", xml_declaration=True)
     QMessageBox.information(self, "완료", f"업데이트된 맵 파일이 저장되었습니다:\n{save_path}")
+
+
+def open_source(self, path: str):
+    if not path:
+        return
+    print(f"Opening source: {path}")
+    # 이전 캡처 해제
+    if self.cap and self.cap.isOpened():
+        self.cap.release()
+    if path.startswith("rtsp://"):
+        self.cap = cv2.VideoCapture(path, cv2.CAP_FFMPEG)
+        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        self.cap.set(cv2.CAP_PROP_FPS, 30)
+        time.sleep(1.0)  # RTSP 연결 안정화 대기
+    else:
+        self.cap = cv2.VideoCapture(path)
+    if not self.cap.isOpened():
+        self.video_src = None  # 실패 시 명확한 초기화
+        return False
+
+    # RTSP 플래그
+    self.is_rtsp = path.startswith("rtsp://")
+
+    # FPS 동기화
+    fps = self.cap.get(cv2.CAP_PROP_FPS)
+    self.fps = fps if fps and fps > 1 else 25
+
+    # **상태 초기화**
+    self.frame_count = 0
+    self.start_time = 0
+    self.events = []
+    reset_draw_state(self)
+    self.drawing_area = False
+    self.drawn_points = []
+    self.current_area_tag = None
+
+    # 타이머
+    if not self._timer.isActive():
+        self._timer.start()
+    self._timer.start()
+    return True
+
+
+# ────────────────────────────── RTSP helpers ──────────────────────────────
+def play_next_rtsp(self):
+    """현 스트림 종료(EoF) 시 다음 스트림 순환 재생"""
+    if not self.rtsp_files or not hasattr(self, "base_rtsp_url"): # 목록이 없거나 RTSP를 아직 입력 안 함
+        return
+
+    # next map index
+    self.current_rtsp_idx = (self.current_rtsp_idx + 1) % len(self.rtsp_files)
+    #  stay rtsp_url
+    open_source(self, self.base_rtsp_url)
+    # change map
+    map_path = self.rtsp_map_files[self.current_rtsp_idx]
+    set_zone_rois(self, self.base_rtsp_url, map_path)
