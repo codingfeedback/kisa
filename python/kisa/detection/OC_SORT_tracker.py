@@ -5,7 +5,7 @@ import sys
 import os
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from tracker.OC_SORT.trackers.ocsort_tracker.ocsort_v2 import OCSort
+from tracker.OC_SORT.trackers.ocsort_tracker.ocsort import OCSort
 
 class OCSORTTracker:
     def __init__(self, det_thresh=0.4):

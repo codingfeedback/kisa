@@ -54,11 +54,9 @@ class YOLODetector:
         classes = result.boxes.cls.cpu().numpy()  # (N,)
 
         ### === 박스 또는 프레임 대비 비율 필터링 ===
-        bboxes, scores, classes = self.filter_bboxes(bboxes, scores, classes, frame.shape,
-            min_ratio=0.45, max_ratio=5.0, max_area=0.2
-        )
-
-
+        # bboxes, scores, classes = self.filter_bboxes(bboxes, scores, classes, frame.shape,
+        #     min_ratio=0.45, max_ratio=5.0, max_area=0.2
+        # )
 
         # self.display_yolo_results(pre_frame, bboxes, scores, classes)
 

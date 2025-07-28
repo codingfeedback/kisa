@@ -3,6 +3,7 @@ import time, cv2, numpy as np
 from .loitering_algo import LoiteringAlgo
 from .intrusion_algo import IntrusionAlgo
 from .marketing_algo import MarketingAlgo
+from .fall_down_algo import FalldownAlgo
 
 
 class KISA_ALGO:
@@ -38,7 +39,10 @@ class KISA_ALGO:
             "incross_queue_area": False,
             "outcross_queue_area": False,
             "in_queue_area": False,
-            "out_queue_area": False
+            "out_queue_area": False,
+
+            # 쓰러짐 적용 state
+            "fall_sent": False,
         })
 
         # 마케팅 카운팅 변수 초기화
@@ -76,6 +80,9 @@ class KISA_ALGO:
                 elif area_type in ["PeopleCountingA", "PeopleCountingB", "Queueing"]:
                     marketing_areas.append(area)
                     marketing_types.append(area_type)
+                else:
+                    # print("마케팅 처리 ㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱ")
+                    self.except_flag = FalldownAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, current_time, self.state, self.alert, self.except_flag)
 
             # 마케팅 영역이 있으면 한 번에 처리
             if marketing_areas:

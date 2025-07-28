@@ -152,7 +152,10 @@ class MainWindow(QMainWindow):
 
         if self.current_display_frame is not None:
             # 저장할 파일명 생성
-            video_file_name = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "")
+            if self.is_rtsp:
+                video_file_name = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "")
+            else:
+                video_file_name = os.path.splitext(self.src_name)[0]
             print(f"저장할 파일명 생성 ??????????????????? {video_file_name}")
             filename = f"alert_{event_type}_{video_file_name}.jpg"
 
