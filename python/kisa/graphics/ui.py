@@ -205,12 +205,9 @@ class MainWindow(QMainWindow):
 
         # RTSP or Video file
         if done:
-<<<<<<< Updated upstream
-=======
             time.sleep(2)
             save_events(self)
             print("[INFO] No more frames to process or video ended.")
->>>>>>> Stashed changes
             if self.rtsp_files and hasattr(self, "base_rtsp_url"):
                 play_next_rtsp(self)
             else:
