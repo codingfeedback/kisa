@@ -106,7 +106,7 @@ def open_rtsp(self):
     line_edit = QLineEdit()
     line_edit.setMinimumWidth(400)
     line_edit.setPlaceholderText("rtsp://192.168.0.2:8554/")
-    line_edit.setText("rtsp://172.30.1.106:8554/")
+    line_edit.setText("rtsp://192.168.0.2:8554/")
 
     buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
     buttons.accepted.connect(dlg.accept)
@@ -360,10 +360,12 @@ def open_source(self, path: str):
     if self.cap and self.cap.isOpened():
         self.cap.release()
     if path.startswith("rtsp://"):
-        self.cap = cv2.VideoCapture(path, cv2.CAP_FFMPEG)
-        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-        self.cap.set(cv2.CAP_PROP_FPS, 30)
-        time.sleep(1.0)  # RTSP 연결 안정화 대기
+        gst_str = (
+                f'rtspsrc location="{path}" latency=0 ! '
+                'rtph264depay ! h264parse ! avdec_h264 ! '
+                'videoconvert ! appsink'
+                )
+        self.cap = cv2.VideoCapture(gst_str, cv2.CAP_GSTREAMER)
     else:
         self.cap = cv2.VideoCapture(path)
 

@@ -29,6 +29,10 @@ class MainWindow(QMainWindow):
         self.cap = None
         self.fps = 25 # 기본 FPS
 
+        # ts로 안정적으로 넘기기 0725
+        self.last_ts = -1
+        self.video_end_threshold = 1000
+
 
         # 동영상 폴더 목록 관련
         self.video_list = []
@@ -148,7 +152,9 @@ class MainWindow(QMainWindow):
 
         if self.current_display_frame is not None:
             # 저장할 파일명 생성
-            filename = f"alert_{event_type}_{os.path.splitext(self.src_name)[0]}.jpg"
+            video_file_name = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "")
+            print(f"저장할 파일명 생성 ??????????????????? {video_file_name}")
+            filename = f"alert_{event_type}_{video_file_name}.jpg"
 
             root_dir = "alert_frame_save"
             # 저장 디렉토리 생성
@@ -199,6 +205,12 @@ class MainWindow(QMainWindow):
 
         # RTSP or Video file
         if done:
+<<<<<<< Updated upstream
+=======
+            time.sleep(2)
+            save_events(self)
+            print("[INFO] No more frames to process or video ended.")
+>>>>>>> Stashed changes
             if self.rtsp_files and hasattr(self, "base_rtsp_url"):
                 play_next_rtsp(self)
             else:
@@ -285,7 +297,7 @@ class MainWindow(QMainWindow):
         if self.cap is None or not self.cap.isOpened():
             print("[WARNING] cap is already released or not opened")
             return None, True, 0
-
+        
         ret, frame = self.cap.read()
         self.frame_idx = int(self.cap.get(cv2.CAP_PROP_POS_FRAMES))
 
@@ -294,6 +306,17 @@ class MainWindow(QMainWindow):
             return None, True, 0
 
         ts = self.cap.get(cv2.CAP_PROP_POS_MSEC)
+
+        # if self.last_ts > 0 and ts < self.last_ts - self.video_end_threshold:
+        #     print(f"[Frame {self.frame_idx}] Timestamp reset detected: {self.last_ts:.2f} -> {ts:.2f}")
+        #     return None, True, 0
+        # elif ts <= 0 and self.last_ts > 0:
+        #     print(f"[Frame {self.frame_idx}] Timestamp reset to zero: {self.last_ts:.2f} -> {ts:.2f}")
+        #     return None, True, 0
+        
+        # if ret and ts > 0:
+        #     self.last_ts = ts
+
         current_time_sec = ts / 1000.0
 
 
