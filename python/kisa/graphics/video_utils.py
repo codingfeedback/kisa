@@ -406,11 +406,10 @@ def open_source(self, path: str):
     if self.cap and self.cap.isOpened():
         self.cap.release()
     if self.is_rtsp:
-        self.cap = cv2.VideoCapture(path, cv2.CAP_FFMPEG)
+        print("알티에스피열엉ㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇ")
+        self.cap = cv2.VideoCapture(path, cv2.CAP_GSTREAMER)
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         self.cap.set(cv2.CAP_PROP_FPS, 30)
-        print(f"rtsp 연결 안정화 1초 대기..........")
-        time.sleep(1.0)  # RTSP 연결 안정화 대기
     else:
         AllAreaAlgo.event_list.clear()
         self.cap = cv2.VideoCapture(path)
