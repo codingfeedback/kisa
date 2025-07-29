@@ -31,8 +31,10 @@ class VideoProcessor:
           ▸ frame      : BGR ndarray
           ▸ fps(opt.)  : KISA_ALGO 에 전달할 실제 FPS (RTSP 등 가변 옵션)
         """
+        # detector의 결과물
         result = self.detector.process_frame(frame)
 
+        # detector의 결과물로 areo_algo(kisa 알고리즘) 돌리기
         if self.zone_area:
             self.zone_area.update(result, current_time=current_time_sec)
 

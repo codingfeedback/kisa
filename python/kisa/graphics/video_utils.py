@@ -6,9 +6,10 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                                QHBoxLayout, QLabel, QTextEdit, QPushButton, QFileDialog, QMessageBox)
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
-from utils.sa_writer import save_sa_xml
+from utils.sa_writer import save_sa_xml, save_sa_xml_v2
 from graphics.draw_utils import reset_draw_state
 from config import VIDEO_DIR, MAP_DIR, VERSION
+from base_algo.all_area_algo import AllAreaAlgo
 
 
 def get_last_dir(self, kind):
@@ -83,7 +84,6 @@ def open_video(self):
     file, _ = QFileDialog.getOpenFileName(
         self, "비디오 선택", last_dir, "Videos (*.mp4 *.avi *.mkv *.mov)")
     if file:
-        # open_source(self, file)
         save_last_dir(self, file, VIDEO_DIR)
         map_dir = get_last_dir(self, MAP_DIR)
         found_map = find_matching_map_file(file, map_dir)
@@ -180,12 +180,12 @@ def set_video_list(self, video_files):
     if self.video_list:
         set_zone_rois(self, self.video_list[0])
 
-
 def set_zone_rois(self, video_path, map_path=None):
     if map_path is None:
         map_path = find_matching_map_file(video_path, get_last_dir(self, MAP_DIR))
         print(f"@@@map_path: {map_path}")
     if map_path and os.path.isfile(map_path):
+        # 매칭되는 map파일 불러온 뒤 동영상 재생 및 추론
         areas, types = parse_map_file(map_path)
         self.video_processor.set_areas(areas, types, self._alert)
         self.loaded_map_name = os.path.basename(map_path)
@@ -254,9 +254,50 @@ def save_events(self):
     print(f"✔ SA 생성 완료: {sa_path}")
 
 
+def save_events_v2(self, event_list):
+
+    print("save_events_v2 실행")
+
+    if not hasattr(self, "video_src"):
+        QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
+        return
+
+    if len(event_list) == 0:
+        print("⚠ 이벤트 없음 → SA 강제 생성")
+        event_list.append(
+                {
+                "StartTime" : 0,
+                "AlarmDescription" : None,
+                "AlarmDuration" : 0,
+            }        
+        )
+
+    ####### Save results modified by config.py
+    output_dir = f"output/SA_v2/{VERSION}"
+    os.makedirs(output_dir, exist_ok=True)
+
+    try:
+        xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
+    except Exception as e:
+        print(f"Error: {e}")
+        xml_fname = f"{self.src_name}_sa.xml"
+    filename = xml_fname.replace(".mp4", ".xml")
+
+    sa_path = os.path.join(output_dir, xml_fname)
+
+    if event_list[0]['AlarmDescription'] in ["Intrusion", "Loitering", "Falldown"]:
+        save_sa_xml_v2(filename, event_list[-1], sa_path)
+    else:
+        save_sa_xml_v2(filename, event_list, sa_path)
+
+    
+
+
+
 def init_times(self):
     self._timer.stop()
     save_events(self)
+    save_events_v2(self, AllAreaAlgo.event_list)
     set_zone_rois(self, self.video_src)
 
 
@@ -272,7 +313,6 @@ def open_map_file(self):
         return
 
     self.video_processor.set_areas(areas, area_types, self._alert)
-    print(f"self.video_processor.set_aresas: {self.video_processor.set_areas}")
 
     self.loaded_map_name = os.path.basename(file)
     self.loaded_map_path = file
@@ -355,26 +395,28 @@ def save_map_file(self):
 def open_source(self, path: str):
     if not path:
         return
+
+    self.src_name = os.path.basename(path)
+
+    # RTSP 플래그
+    self.is_rtsp = path.startswith("rtsp://")
+
     print(f"Opening source: {path}")
     # 이전 캡처 해제
     if self.cap and self.cap.isOpened():
         self.cap.release()
-    if path.startswith("rtsp://"):
-        gst_str = (
-                f'rtspsrc location="{path}" latency=0 ! '
-                'rtph264depay ! h264parse ! avdec_h264 ! '
-                'videoconvert ! appsink'
-                )
-        self.cap = cv2.VideoCapture(gst_str, cv2.CAP_GSTREAMER)
+    if self.is_rtsp:
+        self.cap = cv2.VideoCapture(path, cv2.CAP_FFMPEG)
+        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        self.cap.set(cv2.CAP_PROP_FPS, 30)
+        print(f"rtsp 연결 안정화 1초 대기..........")
+        time.sleep(1.0)  # RTSP 연결 안정화 대기
     else:
+        AllAreaAlgo.event_list.clear()
         self.cap = cv2.VideoCapture(path)
-
     if not self.cap.isOpened():
         self.video_src = None  # 실패 시 명확한 초기화
         return False
-
-    # RTSP 플래그
-    self.is_rtsp = path.startswith("rtsp://")
 
     # FPS 동기화
     fps = self.cap.get(cv2.CAP_PROP_FPS)
@@ -399,6 +441,7 @@ def open_source(self, path: str):
 # ────────────────────────────── RTSP helpers ──────────────────────────────
 def play_next_rtsp(self):
     """현 스트림 종료(EoF) 시 다음 스트림 순환 재생"""
+    print("""현 스트림 종료(EoF) 시 다음 스트림 순환 재생""")
     if not self.rtsp_files or not hasattr(self, "base_rtsp_url"): # 목록이 없거나 RTSP를 아직 입력 안 함
         return
 

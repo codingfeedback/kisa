@@ -9,9 +9,10 @@ from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from graphics.draw_utils import draw_person, boxed_text, draw_face, activate_draw_area, prompt_and_activate_draw_area, draw_polygon_points
 from graphics.key_func import keyPressEvent, mousePressEvent
-from graphics.video_utils import  open_video, open_rtsp, open_rtsp_list, save_events, init_times, open_map_file, save_map_file, play_next_rtsp, open_source
+from graphics.video_utils import  open_video, open_rtsp, open_rtsp_list, save_events, init_times, open_map_file, save_map_file, play_next_rtsp, open_source, save_events_v2
 from config import VIDEO_DIR, MAP_DIR, VERSION
 from detection.video_processor import VideoProcessor
+from base_algo.all_area_algo import AllAreaAlgo
 
 os.environ['OPENCV_FFMPEG_CAPTURE_OPTIONS'] = 'rtsp_transport;tcp'
 
@@ -101,7 +102,7 @@ class MainWindow(QMainWindow):
         btn_map.clicked.connect(lambda: [open_map_file(self), self.video_label.setFocus()])
         btn_draw_area.clicked.connect(lambda: [prompt_and_activate_draw_area(self), self.video_label.setFocus()])
         btn_save_map.clicked.connect(lambda: [save_map_file(self), self.video_label.setFocus()])
-        btn_export.clicked.connect(lambda: [save_events(self), self.video_label.setFocus()])
+        btn_export.clicked.connect(lambda: [save_events_v2(self, AllAreaAlgo.event_list), self.video_label.setFocus()])
         btn_initial.clicked.connect(lambda: [init_times(self), self.video_label.setFocus()])
 
         # ── Right box (Info up, Log down) ────
@@ -156,7 +157,7 @@ class MainWindow(QMainWindow):
                 video_file_name = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "")
             else:
                 video_file_name = os.path.splitext(self.src_name)[0]
-            print(f"저장할 파일명 생성 ??????????????????? {video_file_name}")
+            print(f"???????????????????? {video_file_name}")
             filename = f"alert_{event_type}_{video_file_name}.jpg"
 
             root_dir = "alert_frame_save"
@@ -210,6 +211,12 @@ class MainWindow(QMainWindow):
         if done:
             time.sleep(2)
             save_events(self)
+
+            # 알고리즘 이벤트 리스트 저장 후 초기화
+            save_events_v2(self, AllAreaAlgo.event_list)
+            AllAreaAlgo.event_list.clear()
+            ###
+
             print("[INFO] No more frames to process or video ended.")
             if self.rtsp_files and hasattr(self, "base_rtsp_url"):
                 play_next_rtsp(self)

@@ -29,7 +29,7 @@ class MarketingAlgo(AllAreaAlgo):
         cls.OUTGRESS_COUNT = 0
 
     @staticmethod
-    def marketing_process(areas, area_types, pid, bbox_curr, bbox_prev, state):
+    def marketing_process(areas, area_types, pid, bbox_curr, bbox_prev, current_time, state):
 
         S = state[pid]
         IN_area = None
@@ -63,11 +63,22 @@ class MarketingAlgo(AllAreaAlgo):
             S["B_area_exit"] = False
             S["A_area_enter"] = False
             print(f"{pid} : OUT || out_count : {MarketingAlgo.OUT_COUNT}")
+
+            # 마케팅 event list에 추가
+            stamp_event = MarketingAlgo.stamp_event("PoepleCounting", current_time, "OutCount", MarketingAlgo.OUT_COUNT)
+            AllAreaAlgo.event_list.append(stamp_event)
+            print(f"abcd : {AllAreaAlgo.event_list}")
+
         if S["A_area_exit"] and S["B_area_enter"]:
             MarketingAlgo.IN_COUNT += 1
             S["A_area_exit"] = False
             S["B_area_enter"] = False
             print(f"{pid} : IN || in_count : {MarketingAlgo.IN_COUNT}")
+
+            # 마케팅 event list에 추가
+            stamp_event = MarketingAlgo.stamp_event("PoepleCounting", current_time, "InCount", MarketingAlgo.IN_COUNT)
+            AllAreaAlgo.event_list.append(stamp_event)
+            print(f"abcd : {AllAreaAlgo.event_list}")
     
         if Queue_area is not None:
             in_queue_area = IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_curr, area)
@@ -86,12 +97,28 @@ class MarketingAlgo(AllAreaAlgo):
                 S["in_queue_area"] = True
                 MarketingAlgo.INGRESS_COUNT += 1
                 print(f"Queue ingress count : {MarketingAlgo.INGRESS_COUNT}")
+
+                # 마케팅 event list에 추가
+                stamp_event = MarketingAlgo.stamp_event("Queueing", current_time, "Ingress", MarketingAlgo.INGRESS_COUNT)
+                AllAreaAlgo.event_list.append(stamp_event)
+                print(f"abcd : {AllAreaAlgo.event_list}")
+
             if not S["out_queue_area"] and S["outcross_queue_area"] and out_queue_area:
                 S["out_queue_area"] = True
                 MarketingAlgo.OUTGRESS_COUNT += 1
                 print(f"Queue outgress count : {MarketingAlgo.OUTGRESS_COUNT}")
+
+                # 마케팅 event list에 추가
+                stamp_event = MarketingAlgo.stamp_event("Queueing", current_time, "Outgress", MarketingAlgo.OUTGRESS_COUNT)
+                AllAreaAlgo.event_list.append(stamp_event)
+                print(f"abcd : {AllAreaAlgo.event_list}")
              
 
     @staticmethod
-    def post_process(now, state, alert_callback):
-        pass
+    def stamp_event(event_type, timestamp, stamp_type, num):       
+
+        return {
+            "StartTime" : timestamp,
+            "AlarmDescription" : event_type,
+            stamp_type : num,
+        }        

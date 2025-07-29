@@ -59,6 +59,13 @@ class FalldownAlgo(AllAreaAlgo):
                 if not S.get("fall_sent", False):
                     print(f"[{now:.1f}s] ID {pid} Stage 2 PASSED: FALL DOWN Confirmed.")
                     alert_callback("FALL_DOWN", pid, now + SA_TIME_OFFSET)
+
+                    # 이벤트 남기는 새로운 방식 적용중........
+                    stamp_event = AllAreaAlgo.stamp_event("Falldown", now + SA_TIME_OFFSET)
+                    AllAreaAlgo.event_list.append(stamp_event)
+                    print(f"abcd : {AllAreaAlgo.event_list}")
+                    # 이벤트 남기는 새로운 방식 적용중........
+
                     S["fall_sent"] = True
                 
                 S["fall_detection_stage"] = "velocity_check"
@@ -66,4 +73,4 @@ class FalldownAlgo(AllAreaAlgo):
                 S["ratio_history"].clear()
 
         return except_flag
-
+    

@@ -4,7 +4,7 @@ from config import IOU_MATCH_THERSHOLD, EXCEPT_IOU_MATCH_THERSHOLD, EXCEPT_FRAME
 
 class IntrusionAlgo(AllAreaAlgo):
     """침입 영역 처리 전략"""
-    
+
     @staticmethod
     def process(area, area_type, pid, bbox_curr, bbox_prev, now, state, alert_callback, except_flag):
         S = state[pid]
@@ -22,6 +22,15 @@ class IntrusionAlgo(AllAreaAlgo):
                 S["inside"] = True
                 S["enter_t"] = now
                 alert_callback("INTRUSION", pid, now + SA_TIME_OFFSET)
+
+    
+                # 이벤트 남기는 새로운 방식 적용중........
+                stamp_event = AllAreaAlgo.stamp_event("Intrusion", now + SA_TIME_OFFSET)
+                AllAreaAlgo.event_list.append(stamp_event)
+                print(f"abcd : {AllAreaAlgo.event_list}")
+                # 이벤트 남기는 새로운 방식 적용중........
+
+
                 S["intrusion_sent"] = True
                 except_flag = True
         
@@ -32,12 +41,16 @@ class IntrusionAlgo(AllAreaAlgo):
                 if S["except_cnt"] == EXCEPT_FRAME_COUNT:
                     S["enter_t"] = now
                     alert_callback("INTRUSION", pid, now + SA_TIME_OFFSET)
+
+
+                    # 이벤트 남기는 새로운 방식 적용중........
+                    stamp_event = AllAreaAlgo.stamp_event("Intrusion", now + SA_TIME_OFFSET)
+                    AllAreaAlgo.event_list.append(stamp_event)
+                    print(f"abcd : {AllAreaAlgo.event_list}")
+                    # 이벤트 남기는 새로운 방식 적용중........
+
+                    
                     S["intrusion_sent"] = True
                     except_flag = True
 
         return except_flag
-    
-    @staticmethod
-    def post_process(area, now, state, alert_callback):
-        # 침입 후처리 로직 없음.
-        pass

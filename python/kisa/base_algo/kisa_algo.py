@@ -14,7 +14,6 @@ class KISA_ALGO:
         self.next_disp = 1
         self.hist = defaultdict(list) # disp → [(x,y,t)]
         self.times = {} # disp → dict
-        self.alert_cb = alert_cb # 콜백(영역명, disp_id)
         self.alert = alert_cb # MainWindow._alert
         self.areas = areas # np.ndarray([[x,y]...])
         self.area_types = area_types
@@ -80,13 +79,14 @@ class KISA_ALGO:
                 elif area_type in ["PeopleCountingA", "PeopleCountingB", "Queueing"]:
                     marketing_areas.append(area)
                     marketing_types.append(area_type)
-                else:
-                    # print("마케팅 처리 ㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱㄱ")
-                    self.except_flag = FalldownAlgo.process(area, area_type, pid, bbox_curr, bbox_prev, current_time, self.state, self.alert, self.except_flag)
 
             # 마케팅 영역이 있으면 한 번에 처리
             if marketing_areas:
-                MarketingAlgo.marketing_process(marketing_areas, marketing_types, pid, bbox_curr, bbox_prev, self.state)
+                MarketingAlgo.marketing_process(marketing_areas, marketing_types, pid, bbox_curr, bbox_prev, current_time, self.state)
+            
+            # 쓰러짐은 DetectArea 하나밖에 없음
+            if len(self.areas) == 1 and len(self.area_types) == 1:
+                self.except_flag = FalldownAlgo.process(self.areas, self.area_types, pid, bbox_curr, bbox_prev, current_time, self.state, self.alert, self.except_flag)
 
         # 3️⃣ 후처리
         for area, area_type in zip(self.areas, self.area_types):

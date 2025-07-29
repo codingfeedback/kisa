@@ -13,3 +13,15 @@ class AllAreaAlgo(ABC):
     def post_process(self, now, state, alert_callback):
         pass
 
+    @staticmethod
+    def stamp_event(event_type, timestamp):
+
+        return {
+            "StartTime" : timestamp,
+            "AlarmDescription" : event_type,
+            "AlarmDuration" : 0,
+        }   
+
+    event_list = []
+    
+
