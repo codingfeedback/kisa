@@ -9,7 +9,7 @@ from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
 from graphics.draw_utils import draw_person, boxed_text, draw_face, activate_draw_area, prompt_and_activate_draw_area, draw_polygon_points
 from graphics.key_func import keyPressEvent, mousePressEvent
-from graphics.video_utils import  open_video, open_rtsp, open_rtsp_list, save_events, init_times, open_map_file, save_map_file, play_next_rtsp, open_source, save_events_v2
+from graphics.video_utils import  open_video, open_rtsp, open_rtsp_list, save_events, init_times, open_map_file, save_map_file, play_next_rtsp, open_source
 from config import VIDEO_DIR, MAP_DIR, VERSION
 from detection.video_processor import VideoProcessor
 from base_algo.all_area_algo import AllAreaAlgo
@@ -102,7 +102,7 @@ class MainWindow(QMainWindow):
         btn_map.clicked.connect(lambda: [open_map_file(self), self.video_label.setFocus()])
         btn_draw_area.clicked.connect(lambda: [prompt_and_activate_draw_area(self), self.video_label.setFocus()])
         btn_save_map.clicked.connect(lambda: [save_map_file(self), self.video_label.setFocus()])
-        btn_export.clicked.connect(lambda: [save_events_v2(self, AllAreaAlgo.event_list), self.video_label.setFocus()])
+        btn_export.clicked.connect(lambda: [save_events(self, AllAreaAlgo.event_list), self.video_label.setFocus()])
         btn_initial.clicked.connect(lambda: [init_times(self), self.video_label.setFocus()])
 
         # ── Right box (Info up, Log down) ────
@@ -143,16 +143,8 @@ class MainWindow(QMainWindow):
     def _alert(self, event_type, person_id, timestamp):
         print(f"🔥 [ALERT LOG] 호출됨: {event_type}, ID={person_id}, timestamp={timestamp:.2f}")
         """이벤트 발생 시 호출"""
-        self.events = [ev for ev in self.events if ev["event_type"] != event_type]
-
-        self.events.append({
-            "event_type": event_type,
-            "pid": person_id,
-            "time": timestamp
-        })
 
         if self.current_display_frame is not None:
-            # 저장할 파일명 생성
             if self.is_rtsp:
                 video_file_name = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "")
             else:
@@ -196,7 +188,7 @@ class MainWindow(QMainWindow):
         # insert log msg on the top
         cursor = self.log.textCursor()
         cursor.movePosition(QTextCursor.Start)
-        cursor.insertHtml(f"<span style='color:white'>{full_msg}</span><br>")
+        cursor.insertHtml(f"<span style='color:white; font-size: 9pt;'>{full_msg}</span><br>")
 
         print(f"[ALERT] {event_type} triggered for ID {person_id} at {timestamp:.2f}s")
 

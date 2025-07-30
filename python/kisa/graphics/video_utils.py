@@ -191,72 +191,7 @@ def set_zone_rois(self, video_path, map_path=None):
         self.loaded_map_name = os.path.basename(map_path)
     print(f"Loaded map: {self.loaded_map_name} with {len(areas)} areas.")
 
-
-# def save_events(self):
-#     if not hasattr(self, "video_src"):
-#         QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
-#         return
-#     """SA 파일 저장"""
-#     print(f"SA 생성 시작... self.video_src={self.video_src}, self.events={self.events}")
-
-#     sa_events = []
-#     event_map = {}  # pid → (start_time, class_name)
-
-#     if not self.events:
-#         print("⚠ 이벤트 없음 → SA 강제 생성")
-#         sa_events.append({
-#                 "class": "NONE",
-#                 "start_time_sec": 0,
-#                 "duration_sec": 0
-#             })
-
-#     for event in self.events:
-#         pid = event["pid"]
-#         etype = event["event_type"]
-
-#         if etype in ["INTRUSION", "LOITERING"]:
-#             cls_name = "Intrusion" if etype == "INTRUSION" else "Loitering"
-#             event_map[pid] = (event["time"], cls_name)
-
-#         elif etype in ["LOITERING_EXIT", "INTRUSION_EXIT"] and pid in event_map:
-#             start_time, cls_name = event_map.pop(pid)
-#             duration = event["time"] - start_time
-#             sa_events.append({
-#                 "class": cls_name,
-#                 "start_time_sec": start_time,
-#                 "duration_sec": duration
-#             })
-
-#     # 종료 이벤트가 없는 pid도 강제 기록
-#     if event_map:
-#         print(f"[⚠] 종료 이벤트가 없는 PID 강제 기록: {list(event_map.keys())}")
-#     for pid, (start_time, cls_name) in event_map.items():
-#         sa_events.append({
-#             "class": cls_name,
-#             "start_time_sec": start_time,
-#             "duration_sec": 0
-#         })
-
-#     ####### Save results modified by config.py
-#     output_dir = f"output/SA/{VERSION}"
-#     os.makedirs(output_dir, exist_ok=True)
-
-#     try:
-#         xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
-#     except Exception as e:
-#         print(f"Error: {e}")
-#         xml_fname = f"{self.src_name}_sa.xml"
-#     filename = xml_fname.replace(".mp4", ".xml")
-
-#     sa_path = os.path.join(output_dir, xml_fname)
-#     print(f"######## SA EVNETS={sa_events}")
-#     save_sa_xml(filename, sa_events, sa_path)
-#     print(f"✔ SA 생성 완료: {sa_path}")
-
-
 def save_events(self, event_list):
-
-    print("save_events_v2 실행")
 
     if not hasattr(self, "video_src"):
         QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
@@ -272,7 +207,6 @@ def save_events(self, event_list):
             }        
         )
 
-    ####### Save results modified by config.py
     output_dir = f"output/SA_v2/{VERSION}"
     os.makedirs(output_dir, exist_ok=True)
 
@@ -285,14 +219,12 @@ def save_events(self, event_list):
 
     sa_path = os.path.join(output_dir, xml_fname)
 
-    if event_list[0]['AlarmDescription'] in ["Intrusion", "Loitering", "Falldown", "None"]:
+    if event_list[0]['AlarmDescription'] in ["Falldown", "None"]:
+        save_sa_xml(filename, [event_list[0]], sa_path)
+    elif event_list[0]['AlarmDescription'] in ["Intrusion", "Loitering"]:
         save_sa_xml(filename, [event_list[-1]], sa_path)
     else:
         save_sa_xml(filename, event_list, sa_path)
-
-    
-
-
 
 def init_times(self):
     self._timer.stop()

@@ -3,7 +3,7 @@ from utils.utils import calculate_intersection_ratio, determine_bbox_movement_wi
 from config import IOU_MATCH_THERSHOLD, EXCEPT_IOU_MATCH_THERSHOLD, EXCEPT_FRAME_COUNT, SA_TIME_OFFSET
 
 class IntrusionAlgo(AllAreaAlgo):
-    """침입 영역 처리 전략"""
+    """침입 영역 처리"""
 
     @staticmethod
     def process(area, area_type, pid, bbox_curr, bbox_prev, now, state, alert_callback, except_flag):
