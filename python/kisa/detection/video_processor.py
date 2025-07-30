@@ -36,7 +36,7 @@ class VideoProcessor:
 
         # detector의 결과물로 areo_algo(kisa 알고리즘) 돌리기
         if self.zone_area:
-            self.zone_area.update(result, current_time=current_time_sec)
+            self.zone_area.update(result, frame_idx, current_time=current_time_sec)
 
         frame_idx += 1
 

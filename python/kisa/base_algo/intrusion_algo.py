@@ -24,11 +24,10 @@ class IntrusionAlgo(AllAreaAlgo):
                 alert_callback("INTRUSION", pid, now + SA_TIME_OFFSET)
 
     
-                # 이벤트 남기는 새로운 방식 적용중........
+                # 이벤트 남기는 새로운 방식 적용
                 stamp_event = AllAreaAlgo.stamp_event("Intrusion", now + SA_TIME_OFFSET)
                 AllAreaAlgo.event_list.append(stamp_event)
                 print(f"abcd : {AllAreaAlgo.event_list}")
-                # 이벤트 남기는 새로운 방식 적용중........
 
 
                 S["intrusion_sent"] = True

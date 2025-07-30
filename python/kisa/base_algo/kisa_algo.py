@@ -10,15 +10,10 @@ class KISA_ALGO:
     def __init__(self, alert_cb, areas, area_types, parent_start_time):
         # self.start_time = time.time()
         self.start_time = parent_start_time
-        self.id_map = {} # raw → disp
-        self.next_disp = 1
-        self.hist = defaultdict(list) # disp → [(x,y,t)]
-        self.times = {} # disp → dict
         self.alert = alert_cb # MainWindow._alert
         self.areas = areas # np.ndarray([[x,y]...])
         self.area_types = area_types
         self.last_boxes = []
-        self.loitering_active = False
         self.prev_bboxes = {}  # 사람 ID별 이전 프레임 bbox 저장용
         self.except_flag = False
         self.state = defaultdict(lambda: {
@@ -48,7 +43,7 @@ class KISA_ALGO:
         MarketingAlgo.reset_counts()  # 추가
 
     # --------------------------------------------------------
-    def update(self, tracker_res, current_time):
+    def update(self, tracker_res, frame_cnt, current_time):
         self.last_boxes = tracker_res
 
         # 1️⃣ 먼저 모든 bbox 정보 수집

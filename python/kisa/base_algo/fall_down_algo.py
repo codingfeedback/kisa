@@ -5,7 +5,7 @@ from .all_area_algo import AllAreaAlgo
 from config import SA_TIME_OFFSET, FALL_RATIO_THRESHOLD
 from collections import deque
 
-FALL_VELOCITY_THRESHOLD = 2.0
+FALL_VELOCITY_THRESHOLD = 2.5
 
 class FalldownAlgo(AllAreaAlgo):
 
@@ -23,6 +23,8 @@ class FalldownAlgo(AllAreaAlgo):
             S["velocity_history"] = deque(maxlen=5)
             S["ratio_history"] = deque(maxlen=10)
             S["fall_sent"] = False
+            S["bbox_center_y_history"] = deque(maxlen=3) # 최근 3프레임의 y축 중심점을 저장
+            S["last_velocity"] = 0.0
 
         # 가로세로 비율 계산
         x1, y1, x2, y2 = bbox_curr
@@ -36,7 +38,16 @@ class FalldownAlgo(AllAreaAlgo):
         if bbox_prev is not None:
             cy_prev = (bbox_prev[1] + bbox_prev[3]) / 2
             cy_curr = (y1 + y2) / 2
-            vertical_velocity = cy_curr - cy_prev
+            S["bbox_center_y_history"].append(cy_curr)
+            vertical_velocity = S["last_velocity"] 
+        # ex) 1프레임 bbox와 3프레임 bbox로 값 측정
+        if len(S["bbox_center_y_history"]) == 3:
+            cy_2f_ago = S["bbox_center_y_history"][0] 
+            cy_now = S["bbox_center_y_history"][2]   
+
+            calculated_velocity = cy_now - cy_2f_ago 
+            vertical_velocity = calculated_velocity
+            S["last_velocity"] = vertical_velocity 
 
         if S["fall_detection_stage"] == "velocity_check":
             has_fast_drop = vertical_velocity > FALL_VELOCITY_THRESHOLD
