@@ -15,7 +15,7 @@ class MarketingAlgo(AllAreaAlgo):
     <AlarmDescription>PeopleCounting</AlarmDescription>
     <OutCount>1</OutCount> or <InCount>1</InCount>
     """
-    
+
     OUT_COUNT = 0
     IN_COUNT = 0
     INGRESS_COUNT = 0
@@ -35,7 +35,7 @@ class MarketingAlgo(AllAreaAlgo):
         IN_area = None
         OUT_area = None
         Queue_area = None
-    
+
         for area, area_type in zip(areas, area_types):
             if area_type == "PeopleCountingA":
                 OUT_area = area
@@ -57,7 +57,7 @@ class MarketingAlgo(AllAreaAlgo):
                 S["A_area_exit"] = True
             if out_area_cross == "enter":
                 S["A_area_enter"] = True
-        
+
         if S["B_area_exit"] and S["A_area_enter"]:
             MarketingAlgo.OUT_COUNT += 1
             S["B_area_exit"] = False
@@ -65,7 +65,7 @@ class MarketingAlgo(AllAreaAlgo):
             print(f"{pid} : OUT || out_count : {MarketingAlgo.OUT_COUNT}")
 
             # 마케팅 event list에 추가
-            stamp_event = MarketingAlgo.stamp_event("PoepleCounting", current_time, "OutCount", MarketingAlgo.OUT_COUNT)
+            stamp_event = MarketingAlgo.stamp_event("PeopleCounting", current_time, "OutCount", MarketingAlgo.OUT_COUNT)
             AllAreaAlgo.event_list.append(stamp_event)
             print(f"abcd : {AllAreaAlgo.event_list}")
 
@@ -76,10 +76,10 @@ class MarketingAlgo(AllAreaAlgo):
             print(f"{pid} : IN || in_count : {MarketingAlgo.IN_COUNT}")
 
             # 마케팅 event list에 추가
-            stamp_event = MarketingAlgo.stamp_event("PoepleCounting", current_time, "InCount", MarketingAlgo.IN_COUNT)
+            stamp_event = MarketingAlgo.stamp_event("PeopleCounting", current_time, "InCount", MarketingAlgo.IN_COUNT)
             AllAreaAlgo.event_list.append(stamp_event)
             print(f"abcd : {AllAreaAlgo.event_list}")
-    
+
         if Queue_area is not None:
             in_queue_area = IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_curr, area)
             out_queue_area = calculate_intersection_ratio(bbox_curr, area) <= OUT_MATCH_THRESHOLD
@@ -112,13 +112,13 @@ class MarketingAlgo(AllAreaAlgo):
                 stamp_event = MarketingAlgo.stamp_event("Queueing", current_time, "Outgress", MarketingAlgo.OUTGRESS_COUNT)
                 AllAreaAlgo.event_list.append(stamp_event)
                 print(f"abcd : {AllAreaAlgo.event_list}")
-             
+
 
     @staticmethod
-    def stamp_event(event_type, timestamp, stamp_type, num):       
+    def stamp_event(event_type, timestamp, stamp_type, num):
 
         return {
             "StartTime" : timestamp,
             "AlarmDescription" : event_type,
             stamp_type : num,
-        }        
+        }
