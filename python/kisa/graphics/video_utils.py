@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
                                QHBoxLayout, QLabel, QTextEdit, QPushButton, QFileDialog, QMessageBox)
 from utils.utils import ( format_ms, PERSON_CLR, PERSON_IN_A1,
                    FACE_CLR, FONT, FSCALE, FTHICK, LINE_AA, parse_map_file)
-from utils.sa_writer import save_sa_xml, save_sa_xml_v2
+from utils.sa_writer import save_sa_xml
 from graphics.draw_utils import reset_draw_state
 from config import VIDEO_DIR, MAP_DIR, VERSION
 from base_algo.all_area_algo import AllAreaAlgo
@@ -192,69 +192,69 @@ def set_zone_rois(self, video_path, map_path=None):
     print(f"Loaded map: {self.loaded_map_name} with {len(areas)} areas.")
 
 
-def save_events(self):
-    if not hasattr(self, "video_src"):
-        QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
-        return
-    """SA 파일 저장"""
-    print(f"SA 생성 시작... self.video_src={self.video_src}, self.events={self.events}")
+# def save_events(self):
+#     if not hasattr(self, "video_src"):
+#         QMessageBox.warning(self, "경고", "먼저 비디오를 열어 주세요.")
+#         return
+#     """SA 파일 저장"""
+#     print(f"SA 생성 시작... self.video_src={self.video_src}, self.events={self.events}")
 
-    sa_events = []
-    event_map = {}  # pid → (start_time, class_name)
+#     sa_events = []
+#     event_map = {}  # pid → (start_time, class_name)
 
-    if not self.events:
-        print("⚠ 이벤트 없음 → SA 강제 생성")
-        sa_events.append({
-                "class": "NONE",
-                "start_time_sec": 0,
-                "duration_sec": 0
-            })
+#     if not self.events:
+#         print("⚠ 이벤트 없음 → SA 강제 생성")
+#         sa_events.append({
+#                 "class": "NONE",
+#                 "start_time_sec": 0,
+#                 "duration_sec": 0
+#             })
 
-    for event in self.events:
-        pid = event["pid"]
-        etype = event["event_type"]
+#     for event in self.events:
+#         pid = event["pid"]
+#         etype = event["event_type"]
 
-        if etype in ["INTRUSION", "LOITERING"]:
-            cls_name = "Intrusion" if etype == "INTRUSION" else "Loitering"
-            event_map[pid] = (event["time"], cls_name)
+#         if etype in ["INTRUSION", "LOITERING"]:
+#             cls_name = "Intrusion" if etype == "INTRUSION" else "Loitering"
+#             event_map[pid] = (event["time"], cls_name)
 
-        elif etype in ["LOITERING_EXIT", "INTRUSION_EXIT"] and pid in event_map:
-            start_time, cls_name = event_map.pop(pid)
-            duration = event["time"] - start_time
-            sa_events.append({
-                "class": cls_name,
-                "start_time_sec": start_time,
-                "duration_sec": duration
-            })
+#         elif etype in ["LOITERING_EXIT", "INTRUSION_EXIT"] and pid in event_map:
+#             start_time, cls_name = event_map.pop(pid)
+#             duration = event["time"] - start_time
+#             sa_events.append({
+#                 "class": cls_name,
+#                 "start_time_sec": start_time,
+#                 "duration_sec": duration
+#             })
 
-    # 종료 이벤트가 없는 pid도 강제 기록
-    if event_map:
-        print(f"[⚠] 종료 이벤트가 없는 PID 강제 기록: {list(event_map.keys())}")
-    for pid, (start_time, cls_name) in event_map.items():
-        sa_events.append({
-            "class": cls_name,
-            "start_time_sec": start_time,
-            "duration_sec": 0
-        })
+#     # 종료 이벤트가 없는 pid도 강제 기록
+#     if event_map:
+#         print(f"[⚠] 종료 이벤트가 없는 PID 강제 기록: {list(event_map.keys())}")
+#     for pid, (start_time, cls_name) in event_map.items():
+#         sa_events.append({
+#             "class": cls_name,
+#             "start_time_sec": start_time,
+#             "duration_sec": 0
+#         })
 
-    ####### Save results modified by config.py
-    output_dir = f"output/SA/{VERSION}"
-    os.makedirs(output_dir, exist_ok=True)
+#     ####### Save results modified by config.py
+#     output_dir = f"output/SA/{VERSION}"
+#     os.makedirs(output_dir, exist_ok=True)
 
-    try:
-        xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
-    except Exception as e:
-        print(f"Error: {e}")
-        xml_fname = f"{self.src_name}_sa.xml"
-    filename = xml_fname.replace(".mp4", ".xml")
+#     try:
+#         xml_fname = os.path.basename(self.rtsp_files[self.current_rtsp_idx]).replace(".mp4", "_sa.xml")
+#     except Exception as e:
+#         print(f"Error: {e}")
+#         xml_fname = f"{self.src_name}_sa.xml"
+#     filename = xml_fname.replace(".mp4", ".xml")
 
-    sa_path = os.path.join(output_dir, xml_fname)
-    print(f"######## SA EVNETS={sa_events}")
-    save_sa_xml(filename, sa_events, sa_path)
-    print(f"✔ SA 생성 완료: {sa_path}")
+#     sa_path = os.path.join(output_dir, xml_fname)
+#     print(f"######## SA EVNETS={sa_events}")
+#     save_sa_xml(filename, sa_events, sa_path)
+#     print(f"✔ SA 생성 완료: {sa_path}")
 
 
-def save_events_v2(self, event_list):
+def save_events(self, event_list):
 
     print("save_events_v2 실행")
 
@@ -267,7 +267,7 @@ def save_events_v2(self, event_list):
         event_list.append(
                 {
                 "StartTime" : 0,
-                "AlarmDescription" : None,
+                "AlarmDescription" : "None",
                 "AlarmDuration" : 0,
             }        
         )
@@ -285,10 +285,10 @@ def save_events_v2(self, event_list):
 
     sa_path = os.path.join(output_dir, xml_fname)
 
-    if event_list[0]['AlarmDescription'] in ["Intrusion", "Loitering", "Falldown"]:
-        save_sa_xml_v2(filename, event_list[-1], sa_path)
+    if event_list[0]['AlarmDescription'] in ["Intrusion", "Loitering", "Falldown", "None"]:
+        save_sa_xml(filename, [event_list[-1]], sa_path)
     else:
-        save_sa_xml_v2(filename, event_list, sa_path)
+        save_sa_xml(filename, event_list, sa_path)
 
     
 
@@ -296,8 +296,7 @@ def save_events_v2(self, event_list):
 
 def init_times(self):
     self._timer.stop()
-    save_events(self)
-    save_events_v2(self, AllAreaAlgo.event_list)
+    save_events(self, AllAreaAlgo.event_list)
     set_zone_rois(self, self.video_src)
 
 
@@ -406,7 +405,6 @@ def open_source(self, path: str):
     if self.cap and self.cap.isOpened():
         self.cap.release()
     if self.is_rtsp:
-        print("알티에스피열엉ㅇㅇㅇㅇㅇㅇㅇㅇㅇㅇ")
         self.cap = cv2.VideoCapture(path, cv2.CAP_GSTREAMER)
         self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
         self.cap.set(cv2.CAP_PROP_FPS, 30)

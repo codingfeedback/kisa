@@ -210,16 +210,21 @@ class MainWindow(QMainWindow):
         # RTSP or Video file
         if done:
             time.sleep(2)
-            save_events(self)
-
+            
             # 알고리즘 이벤트 리스트 저장 후 초기화
-            save_events_v2(self, AllAreaAlgo.event_list)
+            save_events(self, AllAreaAlgo.event_list)
             AllAreaAlgo.event_list.clear()
             ###
 
             print("[INFO] No more frames to process or video ended.")
             if self.rtsp_files and hasattr(self, "base_rtsp_url"):
-                play_next_rtsp(self)
+                if self.current_rtsp_idx >= len(self.rtsp_files) - 1:
+                    print("INFO ALL RTSP have been processed. Exiting application")
+                    self._timer.stop()
+                    QApplication.instance().quit()
+                    return 
+                else:
+                    play_next_rtsp(self)
             else:
                 self.cap.set(cv2.CAP_PROP_POS_FRAMES, 0)
             return
@@ -300,7 +305,7 @@ class MainWindow(QMainWindow):
             self.video_processor.detector is None):
             print("[WARNING] Detector is not initialized.")
             return None, True, 0
-
+        
         if self.cap is None or not self.cap.isOpened():
             print("[WARNING] cap is already released or not opened")
             return None, True, 0

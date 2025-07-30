@@ -37,7 +37,6 @@ class FalldownAlgo(AllAreaAlgo):
             cy_prev = (bbox_prev[1] + bbox_prev[3]) / 2
             cy_curr = (y1 + y2) / 2
             vertical_velocity = cy_curr - cy_prev
-            print(f"vertival_velocity : {vertical_velocity}")
 
         if S["fall_detection_stage"] == "velocity_check":
             has_fast_drop = vertical_velocity > FALL_VELOCITY_THRESHOLD
