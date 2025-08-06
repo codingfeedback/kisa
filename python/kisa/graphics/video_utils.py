@@ -65,11 +65,12 @@ def find_matching_map_file(video_path, map_dir):
 
 def open_map_file_by_path(self, file_path):
     save_last_dir(self, file_path, MAP_DIR)
-    areas, area_types = parse_map_file(file_path)
+    areas, area_types, model_type = parse_map_file(file_path)
     if not areas:
         QMessageBox.warning(self, "오류", f"영역 정보를 읽을 수 없습니다:\n{file_path}")
         return
-    self.video_processor.set_areas(areas, area_types, self._alert)
+    # video_processor의 새 함수 호출
+    self.video_processor.set_areas_and_model(areas, area_types, model_type, self._alert)
     self.loaded_map_name = os.path.basename(file_path)
     self.loaded_map_path = file_path
     reset_draw_state(self)
@@ -186,8 +187,9 @@ def set_zone_rois(self, video_path, map_path=None):
         print(f"@@@map_path: {map_path}")
     if map_path and os.path.isfile(map_path):
         # 매칭되는 map파일 불러온 뒤 동영상 재생 및 추론
-        areas, types = parse_map_file(map_path)
-        self.video_processor.set_areas(areas, types, self._alert)
+        areas, types, model_type = parse_map_file(map_path)
+        # video_processor의 새 함수 호출
+        self.video_processor.set_areas_and_model(areas, types, model_type, self._alert)
         self.loaded_map_name = os.path.basename(map_path)
     print(f"Loaded map: {self.loaded_map_name} with {len(areas)} areas.")
 
@@ -238,12 +240,13 @@ def open_map_file(self):
     if not file:
         return
     save_last_dir(self, file, MAP_DIR)
-    areas, area_types = parse_map_file(file)
+    areas, area_types, model_type = parse_map_file(file)
     if not areas:
         QMessageBox.warning(self, "오류", f"영역 정보를 읽을 수 없습니다:\n{file}")
         return
 
-    self.video_processor.set_areas(areas, area_types, self._alert)
+    # video_processor의 새 함수 호출
+    self.video_processor.set_areas_and_model(areas, area_types, model_type, self._alert)
 
     self.loaded_map_name = os.path.basename(file)
     self.loaded_map_path = file

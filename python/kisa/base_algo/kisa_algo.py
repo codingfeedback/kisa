@@ -8,7 +8,6 @@ from .fall_down_algo import FalldownAlgo
 
 class KISA_ALGO:
     def __init__(self, alert_cb, areas, area_types, parent_start_time):
-        # self.start_time = time.time()
         self.start_time = parent_start_time
         self.alert = alert_cb # MainWindow._alert
         self.areas = areas # np.ndarray([[x,y]...])
@@ -59,7 +58,7 @@ class KISA_ALGO:
         for pid, bbox_curr in current_bboxes.items():
             bbox_prev = self.prev_bboxes.get(pid)
 
-            # 마케팅 영역들을 한 번에 처리
+            # 마케팅 영역들은 따로 list에 담기
             marketing_areas = []
             marketing_types = []
 
@@ -75,7 +74,7 @@ class KISA_ALGO:
                     marketing_areas.append(area)
                     marketing_types.append(area_type)
 
-            # 마케팅 영역이 있으면 한 번에 처리
+            # 마케팅 영역이 담긴 list 처리
             if marketing_areas:
                 MarketingAlgo.marketing_process(marketing_areas, marketing_types, pid, bbox_curr, bbox_prev, current_time, self.state)
             

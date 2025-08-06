@@ -80,6 +80,12 @@ def parse_map_file(map_file):
     for area in root.findall('.//DetectArea') + root.findall('.//Loitering') + root.findall('.//Intrusion') \
                                 + root.findall('.//PeopleCountingA') + root.findall('.//PeopleCountingB') \
                                 + root.findall('.//Queueing'):
+        
+        if area.tag in ['PeopleCountungA', 'PeopleCountingB']:
+            model_type = "COUNT"
+        else:
+            model_type = "NORMAL"
+
         points = []
         for point in area.findall('Point'):
             if point.text and ',' in point.text:
@@ -92,7 +98,7 @@ def parse_map_file(map_file):
             areas.append(np.array(points))
             area_types.append(area.tag)
     
-    return areas, area_types
+    return areas, area_types, model_type
 
 # IOU 방식
 def calculate_intersection_ratio(bbox, polygon_points):

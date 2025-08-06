@@ -47,10 +47,8 @@ class LoiteringAlgo(AllAreaAlgo):
             if not latest_state.get("loiter_sent", False) and dwell >= LOITER_THRESHOLD:
                 alert_callback("LOITERING", latest_pid, now + SA_TIME_OFFSET)
 
-                # 이벤트 남기는 새로운 방식 적용중........
                 stamp_event = AllAreaAlgo.stamp_event("Loitering", now + SA_TIME_OFFSET)
                 AllAreaAlgo.event_list.append(stamp_event)
                 print(f"abcd : {AllAreaAlgo.event_list}")
-                # 이벤트 남기는 새로운 방식 적용중........
 
                 latest_state["loiter_sent"] = True

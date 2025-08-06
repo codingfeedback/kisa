@@ -18,10 +18,13 @@ class VideoProcessor:
         self.areas = []
         self.area_types = []
 
-    # UI가 ROI를 읽은 뒤 호출
-    def set_areas(self, areas, area_types, alert_cb=None):
+    # UI가 ROI를 읽은 뒤 맵 area와 모델 불러오기
+    def set_areas_and_model(self, areas, area_types, model_type, alert_cb=None):
         self.areas = areas
         self.area_types = area_types
+        # 모델 스위칭
+        if model_type:
+            self.detector.set_active_model(model_type)
         self.zone_area = KISA_ALGO(alert_cb, areas, area_types, self.parent_start_time)
 
     # 매 프레임 호출

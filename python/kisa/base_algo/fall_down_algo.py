@@ -42,15 +42,16 @@ class FalldownAlgo(AllAreaAlgo):
             vertical_velocity = S["last_velocity"] 
         # ex) 1프레임 bbox와 3프레임 bbox로 값 측정
         if len(S["bbox_center_y_history"]) == 3:
-            cy_2f_ago = S["bbox_center_y_history"][0] 
-            cy_now = S["bbox_center_y_history"][2]   
+            cy_2f_ago = S["bbox_center_y_history"][0]
+            cy_now = S["bbox_center_y_history"][2]
 
             calculated_velocity = cy_now - cy_2f_ago 
             vertical_velocity = calculated_velocity
             S["last_velocity"] = vertical_velocity 
 
         if S["fall_detection_stage"] == "velocity_check":
-            has_fast_drop = vertical_velocity > FALL_VELOCITY_THRESHOLD
+            print(f"vertical_velocity value : {vertical_velocity}")
+            has_fast_drop = vertical_velocity >= FALL_VELOCITY_THRESHOLD
             S["velocity_history"].append(has_fast_drop)
 
             if len(S["velocity_history"]) == 5 and all(S["velocity_history"]):
@@ -70,11 +71,9 @@ class FalldownAlgo(AllAreaAlgo):
                     print(f"[{now:.1f}s] ID {pid} Stage 2 PASSED: FALL DOWN Confirmed.")
                     alert_callback("FALL_DOWN", pid, now + SA_TIME_OFFSET)
 
-                    # 이벤트 남기는 새로운 방식 적용중........
                     stamp_event = AllAreaAlgo.stamp_event("Falldown", now + SA_TIME_OFFSET)
                     AllAreaAlgo.event_list.append(stamp_event)
                     print(f"abcd : {AllAreaAlgo.event_list}")
-                    # 이벤트 남기는 새로운 방식 적용중........
 
                     S["fall_sent"] = True
                 

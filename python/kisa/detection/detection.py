@@ -24,27 +24,48 @@ class YOLODetector:
     def __init__(self, device:str="cuda", model_path: str = None):
         if model_path is None:
             BASE_DIR = Path(__file__).resolve().parent.parent
-            MODEL_NAME = "250721_jyb_best_aug_v1.pt"
-            model_path = (BASE_DIR / "weights" / MODEL_NAME).as_posix()
+            NORMAL_MODEL_NAME = "best.pt"
+            COUNT_MODEL_NAME = "yolo11l.pt"
+            normal_model_path = (BASE_DIR / "weights" / NORMAL_MODEL_NAME).as_posix()
+            count_model_path = (BASE_DIR / "weights" / COUNT_MODEL_NAME).as_posix()
         self.device = device
-        self.model_path = model_path
-        self.model = YOLO(self.model_path)
+        self.models = {
+            'NORMAL' : YOLO(normal_model_path),
+            'COUNT' : YOLO(count_model_path)
+        }
+
+        self.active_model = self.models["NORMAL"]
+        self.active_model_type = 'NORMAL'
+
         self.tracker = OCSORTTracker()
 
-        print(f"[YOLODetector] 현재 로드된 모델: {self.model_path}")
+        print(f"[YOLODetector] 모델 NORMAL 로드 완료: {normal_model_path}")
+        print(f"[YOLODetector] 모델 COUNT 로드 완료: {count_model_path}")
+        print(f"[YOLODETECTOR] 현재 활성 모델: {self.active_model_type}")
 
-    def load_model(self, model_path):
-        self.model_path = model_path
-        self.model = YOLO(model_path)
-        print(f"[YOLODetector] 모델이 변경됨 → {self.model_path}")
+    def set_active_model(self, model_type: str):
+        if model_type in self.models:
+            if self.active_model_type != model_type:
+                self.active_model = self.models[model_type]
+                self.active_model_type = model_type
+                print(f"[YOLODetector] 활성 모델이 '{model_type}'으로 변경되었습니다.")
+        else:
+            print(f"[WARNING] 존재하지 않는 모델 타입입니다: {model_type}")
+    
+    # 프로그램 내에서 모델 선택하는거 있었을때 있던 함수라 없애지 않고 주석처리만.
+    # def load_model(self, model_path):
+    #     self.model_path = model_path
+    #     self.model = YOLO(model_path)
+    #     print(f"[YOLODetector] 모델이 변경됨 → {self.model_path}")
 
     def process_frame(self, frame):
 
         pre_frame = preprocess_frame(frame)
 
-        results = self.model.predict(
+        results = self.active_model.predict(
             source=pre_frame, classes=0, imgsz=640,
-            conf=0.1, device=self.device, stream=False, verbose=False, iou=0.45
+            device=self.device, stream=False, verbose=False, iou=0.45,
+            # conf=0.3,
         )
 
         result = next(iter(results))
@@ -58,7 +79,7 @@ class YOLODetector:
         #     min_ratio=0.45, max_ratio=5.0, max_area=0.2
         # )
 
-        # self.display_yolo_results(pre_frame, bboxes, scores, classes)
+        self.display_yolo_results(pre_frame, bboxes, scores, classes)
 
         dets = np.concatenate([bboxes, scores[:, None]], axis=1)
         img_info = frame.shape[:2]

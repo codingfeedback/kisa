@@ -13,6 +13,7 @@ class AllAreaAlgo(ABC):
     def post_process(self, now, state, alert_callback):
         pass
 
+    # [Loitering, Intrusion, Falldown] 이벤트 저장 함수
     @staticmethod
     def stamp_event(event_type, timestamp):
 
@@ -21,7 +22,8 @@ class AllAreaAlgo(ABC):
             "AlarmDescription" : event_type,
             "AlarmDuration" : 0,
         }   
-
+    
+    # [Loitering, Intrusion, Falldown] 이벤트 저장 리스트
     event_list = []
     
 
