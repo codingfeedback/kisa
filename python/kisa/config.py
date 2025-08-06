@@ -22,7 +22,7 @@ FALL_RATIO_THRESHOLD = 0.9
 # Graphics config
 VIDEO_DIR = "video"
 MAP_DIR = "map"
-VERSION = "v1_22"
+VERSION = "v2_switch"
 
 
 

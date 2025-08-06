@@ -8,7 +8,7 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from tracker.OC_SORT.trackers.ocsort_tracker.ocsort import OCSort
 
 class OCSORTTracker:
-    def __init__(self, det_thresh=0.1):
+    def __init__(self, det_thresh=0.4):
         self.tracker = OCSort(det_thresh, max_age=60, min_hits=3, 
         iou_threshold=0.3, delta_t=3, asso_func="ciou", inertia=0.2, use_byte=True)
 
