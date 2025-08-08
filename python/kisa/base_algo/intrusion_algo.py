@@ -25,7 +25,6 @@ class IntrusionAlgo(AllAreaAlgo):
 
                 stamp_event = AllAreaAlgo.stamp_event("Intrusion", now + SA_TIME_OFFSET)
                 AllAreaAlgo.event_list.append(stamp_event)
-                print(f"abcd : {AllAreaAlgo.event_list}")
 
                 S["intrusion_sent"] = True
                 except_flag = True

@@ -50,7 +50,6 @@ class FalldownAlgo(AllAreaAlgo):
             S["last_velocity"] = vertical_velocity 
 
         if S["fall_detection_stage"] == "velocity_check":
-            print(f"vertical_velocity value : {vertical_velocity}")
             has_fast_drop = vertical_velocity >= FALL_VELOCITY_THRESHOLD
             S["velocity_history"].append(has_fast_drop)
 
@@ -73,7 +72,6 @@ class FalldownAlgo(AllAreaAlgo):
 
                     stamp_event = AllAreaAlgo.stamp_event("Falldown", now + SA_TIME_OFFSET)
                     AllAreaAlgo.event_list.append(stamp_event)
-                    print(f"abcd : {AllAreaAlgo.event_list}")
 
                     S["fall_sent"] = True
                 

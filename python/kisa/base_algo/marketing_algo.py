@@ -67,7 +67,6 @@ class MarketingAlgo(AllAreaAlgo):
             # 마케팅 event list에 추가
             stamp_event = MarketingAlgo.stamp_event("PeopleCounting", current_time, "OutCount", MarketingAlgo.OUT_COUNT)
             AllAreaAlgo.event_list.append(stamp_event)
-            print(f"abcd : {AllAreaAlgo.event_list}")
 
         if S["A_area_exit"] and S["B_area_enter"]:
             MarketingAlgo.IN_COUNT += 1
@@ -78,7 +77,6 @@ class MarketingAlgo(AllAreaAlgo):
             # 마케팅 event list에 추가
             stamp_event = MarketingAlgo.stamp_event("PeopleCounting", current_time, "InCount", MarketingAlgo.IN_COUNT)
             AllAreaAlgo.event_list.append(stamp_event)
-            print(f"abcd : {AllAreaAlgo.event_list}")
 
         if Queue_area is not None:
             in_queue_area = IOU_MATCH_THERSHOLD <= calculate_intersection_ratio(bbox_curr, area)
@@ -101,7 +99,6 @@ class MarketingAlgo(AllAreaAlgo):
                 # 마케팅 event list에 추가
                 stamp_event = MarketingAlgo.stamp_event("Queueing", current_time, "Ingress", MarketingAlgo.INGRESS_COUNT)
                 AllAreaAlgo.event_list.append(stamp_event)
-                print(f"abcd : {AllAreaAlgo.event_list}")
 
             if not S["out_queue_area"] and S["outcross_queue_area"] and out_queue_area:
                 S["out_queue_area"] = True
@@ -111,7 +108,6 @@ class MarketingAlgo(AllAreaAlgo):
                 # 마케팅 event list에 추가
                 stamp_event = MarketingAlgo.stamp_event("Queueing", current_time, "Outgress", MarketingAlgo.OUTGRESS_COUNT)
                 AllAreaAlgo.event_list.append(stamp_event)
-                print(f"abcd : {AllAreaAlgo.event_list}")
 
 
     @staticmethod
